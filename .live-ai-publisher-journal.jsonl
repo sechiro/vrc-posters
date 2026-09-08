@@ -1,0 +1,4 @@
+{"phase":"PREPARED","jobId":"bed-demo-20260908","tx":"68a9277c0d4430b5","at":1788865133.149201,"revision":1,"artifactId":"7d3f1f4e9b1a4c6d8e2f0a5b6c7d8e9f"}
+{"phase":"GLB_WRITTEN","jobId":"bed-demo-20260908","tx":"68a9277c0d4430b5","at":1788865133.248091,"sha256":"95106a9c81e2abb17e7a5db01e849a8db2bd5dce5d0367be286bb7a6a6e84ed5"}
+{"phase":"HEAD_PUBLISHED","jobId":"bed-demo-20260908","tx":"68a9277c0d4430b5","at":1788865133.3960133,"sha256":"95106a9c81e2abb17e7a5db01e849a8db2bd5dce5d0367be286bb7a6a6e84ed5"}
+{"phase":"COMMITTED","jobId":"bed-demo-20260908","tx":"68a9277c0d4430b5","at":1788865133.497035}
