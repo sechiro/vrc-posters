@@ -1,0 +1,30 @@
+[
+  {
+    "name": "F01_cube",
+    "bytes": 1784,
+    "sha256": "a4cd2149cf2acc2a0aeb78f7e9d135f3e90897d9360cc5eb0b72836b7a2b11fd",
+    "vertices": 24,
+    "triangles": 12
+  },
+  {
+    "name": "F02_uv",
+    "bytes": 264344,
+    "sha256": "2c86c148be79ca368f929215daad9fefe1969423841fcb25104f0284099214f2",
+    "vertices": 24,
+    "triangles": 12
+  },
+  {
+    "name": "F03_bc7",
+    "bytes": 67732,
+    "sha256": "86d6c9e34cf8fae0776f06f3823c636362cb18d9836f860e3fbaa510362e5693",
+    "vertices": 24,
+    "triangles": 12
+  },
+  {
+    "name": "F03_dds_mips",
+    "bytes": 89712,
+    "sha256": "d1c76a4e96545b88e035c8bb2f24cacdaad592bfdc0df71a5a104700116407bb",
+    "vertices": 24,
+    "triangles": 12
+  }
+]
