@@ -14,3 +14,7 @@
 {"phase":"GLB_WRITTEN","jobId":"clear-20260909","tx":"38f5c8d061abc4ec","at":1788916656.864218,"sha256":"fc5ca06875c9fbfaf3cae2034396be5e206bebba2f95f51fdfea3fe705278c74"}
 {"phase":"HEAD_PUBLISHED","jobId":"clear-20260909","tx":"38f5c8d061abc4ec","at":1788916656.961749,"sha256":"fc5ca06875c9fbfaf3cae2034396be5e206bebba2f95f51fdfea3fe705278c74"}
 {"phase":"COMMITTED","jobId":"clear-20260909","tx":"38f5c8d061abc4ec","at":1788916657.0388076}
+{"phase":"PREPARED","jobId":"log-cabin-20260909","tx":"39225d720ba30589","at":1788917494.686316,"revision":5,"artifactId":"ad6cd5833e85f60f78140b9e792f9b7d"}
+{"phase":"GLB_WRITTEN","jobId":"log-cabin-20260909","tx":"39225d720ba30589","at":1788917494.7757812,"sha256":"05ba2a337b5a339acaea84ccac565edec89b214b56e80f51e3414450a1a45235"}
+{"phase":"HEAD_PUBLISHED","jobId":"log-cabin-20260909","tx":"39225d720ba30589","at":1788917494.8697994,"sha256":"05ba2a337b5a339acaea84ccac565edec89b214b56e80f51e3414450a1a45235"}
+{"phase":"COMMITTED","jobId":"log-cabin-20260909","tx":"39225d720ba30589","at":1788917494.9361172}
