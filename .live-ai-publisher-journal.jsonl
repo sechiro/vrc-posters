@@ -26,3 +26,7 @@
 {"phase":"GLB_WRITTEN","jobId":"log-cabin-textured-20260909","tx":"ca5da1eace511c53","at":1788919211.9881737,"sha256":"0c4767a6f0cb2e3cee5c74c957d3ec094e7f47db938c323ffb51704f6231649c"}
 {"phase":"HEAD_PUBLISHED","jobId":"log-cabin-textured-20260909","tx":"ca5da1eace511c53","at":1788919212.093186,"sha256":"0c4767a6f0cb2e3cee5c74c957d3ec094e7f47db938c323ffb51704f6231649c"}
 {"phase":"COMMITTED","jobId":"log-cabin-textured-20260909","tx":"ca5da1eace511c53","at":1788919212.1707375}
+{"phase":"PREPARED","jobId":"log-cabin-campfire-20260909","tx":"1ff98d6ab2c52310","at":1788920841.0457165,"revision":8,"artifactId":"9f71a85ff56b93ab08912d5a9ef423a3"}
+{"phase":"GLB_WRITTEN","jobId":"log-cabin-campfire-20260909","tx":"1ff98d6ab2c52310","at":1788920841.1583004,"sha256":"982a362a55b6b1d8ede9f61ea5ce5916301b5d17949594398ddde2f2d3225394"}
+{"phase":"HEAD_PUBLISHED","jobId":"log-cabin-campfire-20260909","tx":"1ff98d6ab2c52310","at":1788920841.2730145,"sha256":"982a362a55b6b1d8ede9f61ea5ce5916301b5d17949594398ddde2f2d3225394"}
+{"phase":"COMMITTED","jobId":"log-cabin-campfire-20260909","tx":"1ff98d6ab2c52310","at":1788920841.3502588}
