@@ -24,6 +24,7 @@ body{margin:0;overflow:hidden;background:var(--frame);color:var(--panel-ink);fon
 .slide{position:absolute;inset:0;box-sizing:border-box;padding:60px 88px 76px;background:var(--paper);color:var(--ink);visibility:hidden;overflow:hidden;backface-visibility:hidden}
 .slide.on{visibility:visible}
 .slide.moving{visibility:visible}
+.slide.leaving .rv{opacity:1;transform:none;animation:none}
 .eyebrow{margin:0;font-size:27px;font-weight:700;letter-spacing:.14em;color:var(--matcha)}
 .slide h2{margin:4px 0 0;font-size:58px;font-weight:700;line-height:1.25;letter-spacing:.02em;text-wrap:balance}
 .foot{position:absolute;left:88px;right:88px;bottom:28px;display:flex;justify-content:space-between;align-items:baseline;font-size:19px;color:var(--sub)}
@@ -207,13 +208,6 @@ body.awake #hud{opacity:1}
 #toast{position:fixed;left:50%;bottom:calc(34px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--panel);padding:10px 18px;border-radius:999px;font-size:15px;z-index:50;transition:opacity .5s;white-space:nowrap}
 #toast.hide{opacity:0;pointer-events:none}
 body.idle{cursor:none}
-/* 3D 演出の描画面と撮影モード */
-#bgfx{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
-#viewport{z-index:1}
-#fx{position:fixed;inset:0;width:100%;height:100%;z-index:16;pointer-events:none}
-body.static #hud,body.static #toast,body.static #bar,body.static #bgfx,body.static #fx{display:none!important}
-body.static-full .rv{opacity:1!important;transform:none!important;animation:none!important}
-body.static-base .rv{opacity:0!important;animation:none!important}
 </style>
 
 <div id="viewport"><div id="stage">
@@ -419,8 +413,6 @@ body.static-base .rv{opacity:0!important;animation:none!important}
 
 </div></div>
 
-<canvas id="bgfx" aria-hidden="true"></canvas>
-<canvas id="fx" aria-hidden="true" hidden></canvas>
 <div id="bar"></div>
 <div id="hud" aria-label="操作">
   <button id="bAll" type="button">一覧</button>
@@ -444,7 +436,6 @@ body.static-base .rv{opacity:0!important;animation:none!important}
 <div id="black" hidden></div>
 <div id="toast">→キーかクリックで次へ　？で操作説明</div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (function(){
   "use strict";
@@ -470,9 +461,6 @@ body.static-base .rv{opacity:0!important;animation:none!important}
   var slides = Array.prototype.slice.call(document.querySelectorAll("#stage > .slide"));
   var N = slides.length, cur = 0, busy = false;
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  // ?static=full / ?static=base は切り替え用の画像を撮るための表示（演出なし）
-  var STATIC = (/[?&]static=(full|base)/.exec(location.search) || [])[1] || null;
-  if (STATIC) { reduce = true; document.body.classList.add("static", "static-" + STATIC); }
   slides.forEach(function(s, i){ var pg = s.querySelector(".pg"); if (pg) pg.textContent = (i + 1) + " / " + N; });
 
   // ステージを画面に合わせる
@@ -537,235 +525,17 @@ body.static-base .rv{opacity:0!important;animation:none!important}
   }
 
 
-  // ===== 3D の切り替え演出（three.js）。使えないときは CSS の切り替えに戻す =====
-  var FX = (function(){
-    var api = { ready: function(){ return false; }, run: null };
-    if (STATIC || reduce || !window.THREE) return api;
-    var canvas = document.getElementById("fx"), viewport = document.getElementById("viewport");
-    var renderer;
-    try { renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true }); }
-    catch (e) { return api; }
-    if (!renderer.getContext()) return api;
-    var PR = Math.min(window.devicePixelRatio || 1, 2);
-    renderer.setPixelRatio(PR);
-    var scene = new THREE.Scene();
-    var camera = new THREE.PerspectiveCamera(35, 1, 1, 200000);
-    var full = [], base = [], loaded = 0, failed = false;
-    var loader = new THREE.TextureLoader();
-    function load(url, arr, i){
-      loader.load(url, function(t){ t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; arr[i] = t; loaded++; },
-        undefined, function(){ failed = true; });
-    }
-    for (var i = 0; i < N; i++) { var nn = String(i + 1).padStart(2, "0"); load("img/snap/full-" + nn + ".jpg", full, i); load("img/snap/base-" + nn + ".jpg", base, i); }
-    var W = 1600, H = 900, D = 1000;
-    function layout(){
-      var w = window.innerWidth, h = window.innerHeight, pad = w < 700 ? 32 : 0;
-      renderer.setSize(w, h, false);
-      var s = Math.min((w - pad) / 1600, (h - pad) / 900);
-      W = 1600 * s; H = 900 * s;
-      camera.aspect = w / h; camera.fov = 35; camera.updateProjectionMatrix();
-      D = (h / 2) / Math.tan(THREE.MathUtils.degToRad(35 / 2));
-      camera.position.set(0, 0, D); camera.lookAt(0, 0, 0);
-    }
-    window.addEventListener("resize", layout); layout();
-    function ease(t){ return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
-    function clamp01(x){ return Math.max(0, Math.min(1, x)); }
-    function plane(tex, opts){
-      var m = new THREE.MeshBasicMaterial({ map: tex, transparent: !!(opts && opts.transparent), depthWrite: !(opts && opts.transparent) });
-      var mesh = new THREE.Mesh(new THREE.PlaneGeometry(W, H), m); return mesh;
-    }
-    function disposeTree(o){ o.traverse(function(x){ if (x.geometry) x.geometry.dispose(); if (x.material) x.material.dispose(); }); }
-
-    // 立方体の回転
-    function cube(fromT, toT, dir){
-      var g = new THREE.Group(); g.position.z = -W / 2; scene.add(g);
-      var a = plane(fromT); a.position.z = W / 2; g.add(a);
-      var b = plane(toT); b.position.x = dir * W / 2; b.rotation.y = dir * Math.PI / 2; g.add(b);
-      return { dur: 1150, root: g, update: function(p){
-        var e = ease(p); g.rotation.y = -dir * e * Math.PI / 2;
-        camera.position.z = D + Math.sin(Math.PI * p) * W * 0.6;
-        a.material.color.setScalar(1 - 0.5 * e); b.material.color.setScalar(0.5 + 0.5 * e);
-      } };
-    }
-
-    // 粒になって崩れ、次のページの形に組み上がる
-    function particles(fromT, toT){
-      var NX = 240, NY = 135, n = NX * NY;
-      var auv = new Float32Array(n * 2), rnd = new Float32Array(n * 3), pos = new Float32Array(n * 3);
-      for (var j = 0, k = 0; j < NY; j++) for (var i = 0; i < NX; i++, k++) {
-        auv[k * 2] = (i + .5) / NX; auv[k * 2 + 1] = (j + .5) / NY;
-        rnd[k * 3] = Math.random(); rnd[k * 3 + 1] = Math.random(); rnd[k * 3 + 2] = Math.random();
-      }
-      var geo = new THREE.BufferGeometry();
-      geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-      geo.setAttribute("auv", new THREE.BufferAttribute(auv, 2));
-      geo.setAttribute("rnd", new THREE.BufferAttribute(rnd, 3));
-      var mat = new THREE.ShaderMaterial({
-        uniforms: { p: { value: 0 }, uWH: { value: new THREE.Vector2(W, H) }, uSize: { value: (W / NX) * PR * 1.2 }, uD: { value: D }, tFrom: { value: fromT }, tTo: { value: toT } },
-        vertexShader: [
-          "attribute vec2 auv; attribute vec3 rnd;",
-          "uniform float p; uniform vec2 uWH; uniform float uSize; uniform float uD;",
-          "varying vec2 vUv; varying float vSide; varying float vT;",
-          "float e3(float t){ return t < .5 ? 4.*t*t*t : 1. - pow(-2.*t + 2., 3.) / 2.; }",
-          "void main(){",
-          "  vec3 bp = vec3((auv.x - .5) * uWH.x, (auv.y - .5) * uWH.y, 0.);",
-          "  float ang = rnd.x * 6.28318;",
-          "  vec3 sc = bp + vec3(cos(ang) * uWH.x * .45 * rnd.y, sin(ang) * uWH.y * .55 * rnd.y + uWH.y * .2 * rnd.z, (rnd.z - .25) * uWH.x * 1.1);",
-          "  float t;",
-          "  if (p < .5) { t = clamp((p * 2. - rnd.x * .35) / .65, 0., 1.); vSide = 0.; }",
-          "  else { t = 1. - clamp(((p - .5) * 2. - rnd.y * .35) / .65, 0., 1.); vSide = 1.; }",
-          "  float tt = e3(t); vT = tt;",
-          "  vec3 q = mix(bp, sc, tt);",
-          "  float sw = tt * (rnd.z - .5) * 2.2; float cs = cos(sw), sn = sin(sw);",
-          "  q.xy = mix(q.xy, vec2(cs * q.x - sn * q.y, sn * q.x + cs * q.y), tt);",
-          "  vUv = auv;",
-          "  vec4 mv = modelViewMatrix * vec4(q, 1.);",
-          "  gl_PointSize = uSize * (uD / -mv.z) * (1. + tt * .5);",
-          "  gl_Position = projectionMatrix * mv;",
-          "}"].join("\n"),
-        fragmentShader: [
-          "uniform sampler2D tFrom; uniform sampler2D tTo; varying vec2 vUv; varying float vSide; varying float vT;",
-          "void main(){",
-          "  vec4 c = vSide < .5 ? texture2D(tFrom, vUv) : texture2D(tTo, vUv);",
-          "  if (vT > .02) { vec2 d = gl_PointCoord - .5; if (dot(d, d) > .25) discard; }",
-          "  gl_FragColor = vec4(c.rgb, 1.);",
-          "}"].join("\n"),
-        depthWrite: true
-      });
-      var pts = new THREE.Points(geo, mat); pts.frustumCulled = false;
-      var g = new THREE.Group(); g.add(pts); scene.add(g);
-      var a = plane(fromT, { transparent: true }); a.position.z = 2; a.renderOrder = 2; g.add(a);
-      var b = plane(toT, { transparent: true }); b.position.z = 2; b.renderOrder = 2; g.add(b);
-      return { dur: 2000, root: g, update: function(p){
-        mat.uniforms.p.value = p;
-        a.material.opacity = 1 - clamp01(p / .07); a.visible = a.material.opacity > 0;
-        b.material.opacity = clamp01((p - .93) / .07); b.visible = b.material.opacity > 0;
-        camera.position.z = D + Math.sin(Math.PI * p) * W * .25;
-      } };
-    }
-
-    // ページめくり（右下からめくれて左へ）
-    function flip(fromT, toT){
-      var g = new THREE.Group(); scene.add(g);
-      var under = plane(toT); under.position.z = -1; g.add(under);
-      var r = W * 0.085, slope = 0.28;
-      var mat = new THREE.ShaderMaterial({
-        uniforms: { map: { value: fromT }, curlX: { value: 0 }, r: { value: r }, slope: { value: slope }, backCol: { value: new THREE.Color(0xefe5cf) } },
-        vertexShader: [
-          "uniform float curlX; uniform float r; uniform float slope; varying vec2 vUv; varying float vShade;",
-          "void main(){",
-          "  vec3 p = position; float d = p.x - curlX + p.y * slope; vShade = 1.;",
-          "  if (d > 0.) { float a = d / r;",
-          "    if (a < 3.14159) { p.x -= d; p.x += r * sin(a); p.z = r * (1. - cos(a)); vShade = 1. - .28 * sin(a); }",
-          "    else { p.x -= d; p.x -= (d - 3.14159 * r); p.z = 2. * r; vShade = .92; } }",
-          "  vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);",
-          "}"].join("\n"),
-        fragmentShader: [
-          "uniform sampler2D map; uniform vec3 backCol; varying vec2 vUv; varying float vShade;",
-          "void main(){ vec4 c = texture2D(map, vUv); vec3 col = gl_FrontFacing ? c.rgb : mix(c.rgb, backCol, .88); gl_FragColor = vec4(col * vShade, 1.); }"].join("\n"),
-        side: THREE.DoubleSide
-      });
-      var page = new THREE.Mesh(new THREE.PlaneGeometry(W, H, 200, 50), mat); g.add(page);
-      var x0 = W / 2 + slope * H / 2 + 2, x1 = -W / 2 - slope * H / 2 - Math.PI * r - W * 0.6;
-      return { dur: 1400, root: g, update: function(p){ mat.uniforms.curlX.value = x0 + (x1 - x0) * ease(p); } };
-    }
-
-    // 奥へのズーム（カメラが前に進んで次のページに飛び込む）
-    function zoom(fromT, toT){
-      var g = new THREE.Group(); scene.add(g);
-      var b = plane(toT, { transparent: true }); b.renderOrder = 1; g.add(b);
-      var a = plane(fromT, { transparent: true }); a.renderOrder = 2; g.add(a);
-      return { dur: 1400, root: g, update: function(p){
-        var e = ease(p);
-        a.position.z = D * 0.92 * Math.pow(clamp01(p / .7), 2); a.material.opacity = 1 - clamp01((p - .2) / .4);
-        b.position.z = -D * 2.6 * (1 - e); b.material.opacity = clamp01((p - .18) / .4);
-      } };
-    }
-
-    // 進む向きのときの演出（行き先のページ番号で決める）。戻るときは立方体（粒は両方向）
-    var FORWARD = { 2: "particles", 3: "cube", 4: "cube", 5: "flip", 6: "cube", 7: "cube", 8: "particles", 9: "flip", 10: "cube", 11: "cube", 12: "zoom", 13: "flip" };
-    api.ready = function(){ return !failed && loaded === N * 2; };
-    api.run = function(fromIdx, toIdx, dir, onLand, onDone){
-      var type = dir > 0 ? FORWARD[toIdx + 1] : (FORWARD[fromIdx + 1] === "particles" ? "particles" : "cube");
-      var fT = full[fromIdx], tT = base[toIdx];
-      layout();
-      var fx = type === "particles" ? particles(fT, tT) : type === "flip" ? flip(fT, tT) : type === "zoom" ? zoom(fT, tT) : cube(fT, tT, dir);
-      fx.update(0);
-      canvas.hidden = false; renderer.render(scene, camera);
-      viewport.style.opacity = "0";
-      var t0 = performance.now();
-      function frame(now){
-        var p = Math.min(1, (now - t0) / fx.dur);
-        fx.update(p); renderer.render(scene, camera);
-        if (p < 1) { requestAnimationFrame(frame); return; }
-        onLand();
-        viewport.style.opacity = "";
-        requestAnimationFrame(function(){
-          canvas.hidden = true; scene.remove(fx.root); disposeTree(fx.root);
-          camera.position.set(0, 0, D); onDone();
-        });
-      }
-      requestAnimationFrame(frame);
-    };
-    return api;
-  })();
-
-  // ===== 外側の暗い部分に漂う粒（湯気・茶葉） =====
-  (function ambient(){
-    if (STATIC || reduce || !window.THREE) return;
-    var cv = document.getElementById("bgfx"), r;
-    try { r = new THREE.WebGLRenderer({ canvas: cv, antialias: false, alpha: true }); } catch (e) { return; }
-    if (!r.getContext()) return;
-    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-    var sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -10, 10);
-    var n = 700, pos = new Float32Array(n * 3), sp = new Float32Array(n * 2), col = new Float32Array(n * 3);
-    var cream = new THREE.Color(0xf3ecdb), leaf = new THREE.Color(0x8fbf66);
-    for (var i = 0; i < n; i++) {
-      pos[i * 3] = Math.random() * 2 - 1; pos[i * 3 + 1] = Math.random() * 2 - 1; pos[i * 3 + 2] = 0;
-      sp[i * 2] = 0.00025 + Math.random() * 0.0007; sp[i * 2 + 1] = Math.random() * 6.28;
-      var c = Math.random() < .22 ? leaf : cream; col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
-    }
-    var geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
-    var dot = document.createElement("canvas"); dot.width = dot.height = 64;
-    var g2 = dot.getContext("2d"), gr = g2.createRadialGradient(32, 32, 0, 32, 32, 32);
-    gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g2.fillStyle = gr; g2.fillRect(0, 0, 64, 64);
-    var mat = new THREE.PointsMaterial({ size: 9, map: new THREE.CanvasTexture(dot), vertexColors: true, transparent: true, opacity: .32, depthWrite: false, sizeAttenuation: false });
-    sc.add(new THREE.Points(geo, mat));
-    function size(){ r.setSize(window.innerWidth, window.innerHeight, false); }
-    window.addEventListener("resize", size); size();
-    var last = performance.now();
-    (function tick(now){
-      requestAnimationFrame(tick);
-      if (document.hidden) { last = now; return; }
-      var dt = Math.min(50, now - last); last = now;
-      for (var i = 0; i < n; i++) {
-        pos[i * 3 + 1] += sp[i * 2] * dt * 0.06;
-        pos[i * 3] += Math.sin(now * 0.0004 + sp[i * 2 + 1]) * 0.00012 * dt;
-        if (pos[i * 3 + 1] > 1.05) { pos[i * 3 + 1] = -1.05; pos[i * 3] = Math.random() * 2 - 1; }
-      }
-      geo.attributes.position.needsUpdate = true;
-      r.render(sc, cam);
-    })(last);
-  })();
-
-  // ページ送り（3D 演出が使えないときの立体的な切り替え）
+  // ページ送り（立体的な切り替え）
   function go(n, opts){
     n = Math.max(0, Math.min(N - 1, n));
     if (n === cur || busy) return;
-    var from = slides[cur], to = slides[n], dir = n > cur ? 1 : -1, prevIdx = cur;
+    var from = slides[cur], to = slides[n], dir = n > cur ? 1 : -1;
     cur = n; update();
     if (reduce || (opts && opts.instant)) {
       from.classList.remove("on"); to.classList.add("on"); play(n); return;
     }
-    if (FX.ready()) {
-      busy = true;
-      FX.run(prevIdx, n, dir, function(){ from.classList.remove("on"); to.classList.add("on"); play(n); }, function(){ busy = false; });
-      return;
-    }
     busy = true;
-    from.classList.add("moving"); to.classList.add("moving");
+    from.classList.add("moving", "leaving"); to.classList.add("moving");
     var ease = "cubic-bezier(.65,.05,.3,1)", dur = 800;
     from.animate([
       {transform: "translateX(0) rotateY(0deg)", opacity: 1},
@@ -777,7 +547,7 @@ body.static-base .rv{opacity:0!important;animation:none!important}
     ], {duration: dur, easing: ease, fill: "forwards"});
     from.classList.remove("on"); to.classList.add("on"); play(n);
     a.onfinish = function(){
-      from.classList.remove("moving"); to.classList.remove("moving");
+      from.classList.remove("moving", "leaving"); to.classList.remove("moving");
       from.getAnimations().forEach(function(x){ x.cancel(); });
       to.getAnimations().forEach(function(x){ if (x.effect && x.effect.target === to) x.cancel(); });
       busy = false;
@@ -890,7 +660,6 @@ body.static-base .rv{opacity:0!important;animation:none!important}
   var m = /^#p(\d+)$/.exec(location.hash || "");
   var startIdx = m ? Math.max(0, Math.min(N - 1, +m[1] - 1)) : 0;
   if (startIdx !== 0) { slides[0].classList.remove("on"); slides[startIdx].classList.add("on"); cur = startIdx; }
-  if (STATIC === "base") { [line, gap, area].concat(marks).forEach(function(x){ x.style.opacity = "0"; }); }
   update(); play(cur);
   window.addEventListener("hashchange", function(){ var mm = /^#p(\d+)$/.exec(location.hash || ""); if (mm) go(+mm[1] - 1, {instant: true}); });
 })();
