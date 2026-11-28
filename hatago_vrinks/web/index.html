@@ -1,0 +1,899 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>喫茶はたご Spice Of VRinks</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=Outfit:wght@500;700;800&display=swap">
+<style>
+/* Layout: 1600×900 の固定ステージを画面に合わせて拡大縮小する全画面プレゼン。店の木と抹茶の色。単一の見た目（暗い額縁＋生成りのスライド） */
+:root{
+  --frame:#1b1511; --paper:#f3ecdb; --card:#fffaf0; --ink:#34291f; --sub:#6b5a4a; --line:#dccfb4;
+  --leaf:#8fbf66; --matcha:#557f35; --brick:#b35c4f; --olive:#8e993f; --roast:#241c16; --cream:#f3ecdb; --mint:#cfe3b8;
+  --panel:rgba(27,21,17,.94); --panel-ink:#f3ecdb; --panel-dim:#bfae95;
+  --jp:"Zen Kaku Gothic New","Yu Gothic","Hiragino Sans","Noto Sans JP",sans-serif;
+  --num:"Outfit","Zen Kaku Gothic New","Yu Gothic",sans-serif;
+  color-scheme:dark;
+}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:var(--frame);color:var(--panel-ink);font-family:var(--jp);-webkit-font-smoothing:antialiased}
+#viewport{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;perspective:2400px}
+#stage{position:relative;width:1600px;height:900px;flex:none;transform-origin:center center;transform-style:preserve-3d}
+.slide{position:absolute;inset:0;box-sizing:border-box;padding:60px 88px 76px;background:var(--paper);color:var(--ink);visibility:hidden;overflow:hidden;backface-visibility:hidden}
+.slide.on{visibility:visible}
+.slide.moving{visibility:visible}
+.eyebrow{margin:0;font-size:27px;font-weight:700;letter-spacing:.14em;color:var(--matcha)}
+.slide h2{margin:4px 0 0;font-size:58px;font-weight:700;line-height:1.25;letter-spacing:.02em;text-wrap:balance}
+.foot{position:absolute;left:88px;right:88px;bottom:28px;display:flex;justify-content:space-between;align-items:baseline;font-size:19px;color:var(--sub)}
+.foot b{font-weight:700;color:var(--ink);margin-right:.6em}
+.foot .pg{font-family:var(--num);font-variant-numeric:tabular-nums}
+.card{background:var(--card);border:2px solid var(--line);border-radius:18px}
+.ph{display:block;width:100%;object-fit:cover;border-radius:10px;background:#d8cdb4}
+
+/* 出てくる動き（現在のページだけ）。動きを減らす設定ではすぐに表示 */
+.rv{opacity:0;transform:translateY(26px)}
+.slide.on .rv{animation:rise .75s cubic-bezier(.2,.75,.25,1) both;animation-delay:calc(var(--i,0) * 110ms + 260ms)}
+@keyframes rise{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+.thumbbox .rv{opacity:1;transform:none;animation:none!important}
+@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none}.slide.on .rv{animation:none}}
+
+/* 1 表紙 */
+.s1{padding:0;background:var(--roast)}
+.s1 .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.s1 .shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(36,28,22,.93) 0%,rgba(36,28,22,.8) 38%,rgba(36,28,22,.12) 72%,rgba(36,28,22,.05) 100%)}
+.s1 .box{position:absolute;left:96px;top:86px;width:900px;color:#fff}
+.s1 .logo{width:230px;height:230px;display:block}
+.s1 h1{margin:34px 0 0;font-size:150px;font-weight:900;letter-spacing:.06em;line-height:1.05}
+.s1 .lead{margin:16px 0 0;font-size:40px;color:var(--cream)}
+.s1 .ev{margin:64px 0 0;font-family:var(--num);font-size:34px;font-weight:700;color:var(--mint);letter-spacing:.02em}
+.s1 .date{margin:6px 0 0;font-size:28px;color:var(--mint)}
+.s1 .by{margin:26px 0 0;font-size:28px;color:var(--cream)}
+.s1 .foot{color:#d9ccb6}
+.s1 .foot b{color:#fff}
+
+/* 2 喫茶はたごとは */
+.s2 ul{list-style:none;margin:96px 0 0;padding:0;display:grid;gap:58px}
+.s2 li{position:relative;padding-left:62px;font-size:41px;line-height:1.4}
+.s2 li::before{content:"";position:absolute;left:4px;top:.42em;width:24px;height:24px;border-radius:50%;background:var(--leaf)}
+
+/* 3 コンセプト */
+.s3 .grid{margin-top:40px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+.s3 .card{padding:16px 16px 26px;position:relative}
+.s3 .ph{aspect-ratio:1200/628}
+.s3 .badge{width:84px;height:84px;margin:-42px 0 0 18px;position:relative;border-radius:50%;background:var(--matcha);color:#fff;border:5px solid var(--card);display:flex;align-items:center;justify-content:center;font-family:var(--num);font-size:34px;font-weight:800}
+.s3 h3{margin:22px 0 0 14px;font-size:50px;font-weight:700;line-height:1.3}
+.s3 .role{margin:8px 0 0 14px;font-size:34px;font-weight:700;color:var(--matcha)}
+
+/* 4 店内でできること */
+.s4 .grid{margin-top:34px;display:grid;grid-template-columns:repeat(3,1fr);gap:26px}
+.s4 .card{padding:16px 16px 22px}
+.s4 .ph{aspect-ratio:16/9}
+.s4 .card h3{margin:18px 6px 0;font-size:35px;font-weight:700}
+.s4 .card p{margin:10px 6px 0;font-size:25px;line-height:1.6;color:var(--ink)}
+
+/* 5 来店のしかた */
+.s5 .cols{margin-top:40px;display:grid;grid-template-columns:1fr 610px;gap:48px}
+.s5 ol{list-style:none;margin:0;padding:0;display:grid;gap:20px}
+.s5 ol li{display:grid;grid-template-columns:78px 1fr;gap:22px;align-items:center;font-size:33px;line-height:1.42}
+.s5 ol .n{width:78px;height:78px;border-radius:50%;background:var(--matcha);color:#fff;display:flex;align-items:center;justify-content:center;font-family:var(--num);font-size:38px;font-weight:800}
+.s5 .hours{margin-top:24px;padding:18px 30px 16px}
+.s5 .hours .k{margin:0;font-size:23px;font-weight:700;letter-spacing:.14em;color:var(--matcha)}
+.s5 .hours .v{margin:2px 0 0;font-size:44px;font-weight:700;white-space:nowrap}
+.s5 .hours .v span{font-family:var(--num)}
+.s5 .hours .s{margin:6px 0 0;font-size:22px;color:var(--sub)}
+.s5 .close{margin:20px 0 0;font-size:30px;font-weight:700;line-height:1.45}
+.s5 .gpanel{background:var(--matcha);color:#fff;border-radius:20px;padding:30px 40px 34px}
+.s5 .gpanel .k{margin:0;font-size:24px;font-weight:700;letter-spacing:.1em;color:var(--mint)}
+.s5 .gpanel .name{margin:8px 0 0;font-size:62px;font-weight:700}
+.s5 .gpanel hr{border:0;border-top:2px solid var(--leaf);margin:26px 0 22px}
+.s5 .gpanel .id{margin:6px 0 0;font-family:var(--num);font-size:70px;font-weight:800;letter-spacing:.02em}
+.s5 .small{margin:26px 0 0;font-size:25px;line-height:1.7;color:var(--ink)}
+.s5 .small span{display:block;color:var(--sub)}
+
+/* 6 お店の仕組み */
+.s6 h2{font-size:46px;letter-spacing:0}
+.s6 .subt{margin:14px 0 0;font-size:31px;font-weight:700;color:var(--matcha)}
+.s6 .flow{margin-top:34px;display:grid;grid-template-columns:1fr 210px 1fr 210px 1fr;align-items:center}
+.s6 .node{padding:22px 10px;text-align:center}
+.s6 .node h3{margin:0;font-size:38px;font-weight:700}
+.s6 .node p{margin:8px 0 0;font-size:23px;color:var(--sub);line-height:1.4}
+.s6 .node.mid{background:var(--matcha);border-color:var(--matcha);color:#fff}
+.s6 .node.mid p{color:var(--cream)}
+.s6 .arr{position:relative;height:120px}
+.s6 .arr i{position:absolute;left:22px;right:22px;top:44px;height:20px;background:var(--leaf);border-radius:2px}
+.s6 .arr i::after{content:"";position:absolute;right:-22px;top:-16px;border-left:30px solid var(--leaf);border-top:26px solid transparent;border-bottom:26px solid transparent}
+.s6 .arr span{position:absolute;left:-6px;right:-6px;top:78px;text-align:center;font-size:21px;line-height:1.3;color:var(--sub)}
+.s6 .bottom{margin-top:40px;display:grid;grid-template-columns:1.55fr 1fr;gap:26px}
+.s6 .bottom .card{padding:22px 30px 20px}
+.s6 .bottom h4{margin:0;font-size:30px;font-weight:700;color:var(--matcha)}
+.s6 .bottom .tk h4{color:var(--brick)}
+.s6 .bottom ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.s6 .bottom li{position:relative;padding-left:34px;font-size:26px;line-height:1.45}
+.s6 .bottom li::before{content:"";position:absolute;left:2px;top:.45em;width:16px;height:16px;border-radius:50%;background:var(--leaf)}
+.s6 .bottom .note{margin:10px 0 0;font-size:19px;color:var(--sub)}
+.s6 .tk p{margin:12px 0 0;font-size:28px;line-height:1.55}
+.s6 .tk .cap{font-size:21px;color:var(--sub);margin-top:14px}
+
+/* 7 実績 */
+.s7 h2{font-size:54px}
+.s7 .cols{margin-top:36px;display:grid;grid-template-columns:530px 1fr;gap:28px}
+.s7 .big{background:var(--matcha);color:#fff;border-radius:20px;padding:30px 36px}
+.s7 .big .k{margin:0;font-size:26px;font-weight:700;color:var(--mint);line-height:1.45}
+.s7 .big .num{margin:18px 0 0;font-family:var(--num);font-weight:800;font-size:150px;line-height:1;letter-spacing:-.01em}
+.s7 .big .num small{font-family:var(--jp);font-size:58px;font-weight:700;margin:0 .06em}
+.s7 .big .since{margin:20px 0 0;font-size:25px;color:var(--cream);line-height:1.5}
+.s7 .big hr{border:0;border-top:2px solid var(--leaf);margin:22px 0 18px}
+.s7 .big .run{margin:0;font-size:26px;font-weight:700;line-height:1.55}
+.s7 .list{display:grid;gap:20px;align-content:start}
+.s7 .list .card{padding:22px 32px 22px 40px;position:relative;min-height:120px;display:flex;flex-direction:column;justify-content:center}
+.s7 .list .card::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:9px;border-radius:0 6px 6px 0;background:var(--brick)}
+.s7 .list h3{margin:0;font-size:34px;font-weight:700}
+.s7 .list p{margin:8px 0 0;font-size:26px;line-height:1.5;color:var(--sub)}
+
+/* 8・9 あゆみ */
+.tl{margin:22px 0 0;padding:0;list-style:none}
+.tl li{display:grid;grid-template-columns:var(--dw,120px) 390px 1fr;gap:22px;align-items:center;padding:9px 8px;border-bottom:2px solid var(--line)}
+.tl .d{font-family:var(--num);font-size:29px;font-weight:700;color:var(--matcha);font-variant-numeric:tabular-nums}
+.tl .t{font-size:29px;font-weight:700;line-height:1.3}
+.tl .x{font-size:26px;line-height:1.4;color:var(--ink)}
+.s9 .tl{--dw:190px}
+.s9 .tl li{padding:16px 8px}
+
+/* 10 人数推移 */
+.s10 .subt{margin:10px 0 0;font-size:32px;font-weight:700;color:var(--matcha)}
+.s10 svg{position:absolute;left:88px;top:250px;width:1424px;height:560px;overflow:visible}
+.s10 .ax{font-family:var(--num);font-size:23px;fill:var(--sub)}
+.s10 .yr{font-family:var(--jp);font-size:24px;font-weight:700;fill:var(--sub)}
+.s10 .ml{font-family:var(--jp);font-size:27px;font-weight:700;fill:var(--brick)}
+.s10 .ml.big{font-size:38px}
+.s10 .md{font-family:var(--jp);font-size:23px;fill:var(--sub)}
+.s10 .cap{position:absolute;left:88px;bottom:66px;margin:0;font-size:20px;color:var(--sub)}
+
+/* 11 クリエイター向け */
+.s11 .grid{margin-top:40px;display:grid;grid-template-columns:repeat(3,1fr);gap:26px}
+.s11 .cc{border-radius:20px;padding:28px 30px 30px;color:#fff;min-height:500px;box-sizing:border-box}
+.s11 .cc h3{margin:0;font-size:40px;font-weight:700}
+.s11 .tags{margin:16px 0 0;display:flex;gap:10px;flex-wrap:wrap}
+.s11 .tags span{background:#fff;border-radius:999px;padding:5px 16px;font-size:22px;font-weight:700}
+.s11 .cc p{margin:18px 0 0;font-size:26px;line-height:1.6}
+.s11 .ask{margin:22px 0 0;font-size:25px;color:var(--sub)}
+
+/* 12 にがおえ屋 */
+.s12 .cols{margin-top:26px;display:grid;grid-template-columns:1fr 420px;gap:48px;align-items:start}
+.s12 .when{background:var(--matcha);color:#fff;border-radius:20px;padding:22px 34px 26px}
+.s12 .when .k{margin:0;font-size:25px;font-weight:700;color:var(--mint)}
+.s12 .when .v{margin:4px 0 0;font-family:var(--num);font-size:74px;font-weight:800;line-height:1.1}
+.s12 .when .v small{font-family:var(--jp);font-size:46px;font-weight:700}
+.s12 ul{list-style:none;margin:28px 0 0;padding:0;display:grid;gap:22px}
+.s12 li{position:relative;padding-left:46px;font-size:29px;line-height:1.5}
+.s12 li::before{content:"";position:absolute;left:4px;top:.45em;width:20px;height:20px;border-radius:50%;background:var(--leaf)}
+.s12 .poster{display:block;width:100%;aspect-ratio:1057/1500;border-radius:10px;box-shadow:0 18px 40px rgba(52,41,31,.18)}
+
+/* 13 モミの木 */
+.s13 h2{font-size:54px}
+.s13 .cols{margin-top:34px;display:grid;grid-template-columns:830px 1fr;gap:34px;align-items:start}
+.s13 .ph{aspect-ratio:1276/740}
+.s13 .cap{margin:10px 0 0;font-size:21px;color:var(--sub)}
+.s13 .box{background:var(--matcha);color:#fff;border-radius:20px;padding:28px 34px;font-size:42px;font-weight:700;line-height:1.4}
+.s13 h4{margin:30px 0 0;font-size:28px;font-weight:700;color:var(--matcha);letter-spacing:.08em}
+.s13 ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:16px}
+.s13 li{position:relative;padding-left:38px;font-size:27px;line-height:1.5}
+.s13 li::before{content:"";position:absolute;left:2px;top:.45em;width:18px;height:18px;border-radius:50%;background:var(--leaf)}
+.s13 .banner{position:absolute;left:88px;right:88px;bottom:72px;background:var(--brick);color:#fff;border-radius:14px;padding:16px;text-align:center;font-size:38px;font-weight:700;letter-spacing:.04em}
+
+/* 画面の操作 UI */
+#bar{position:fixed;left:0;bottom:0;height:5px;width:0;background:var(--leaf);transition:width .5s ease;z-index:20}
+#hud{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;z-index:30;opacity:0;transition:opacity .4s}
+body.awake #hud{opacity:1}
+#hud button{all:unset;cursor:pointer;background:var(--panel);color:var(--panel-ink);font:600 14px/1 var(--jp);padding:10px 14px;border-radius:999px}
+#hud button:focus-visible{outline:2px solid var(--leaf);outline-offset:2px}
+#hud button[aria-pressed=true]{background:var(--matcha)}
+.over{position:fixed;inset:0;z-index:40;background:rgba(18,14,11,.96);overflow:auto;box-sizing:border-box;padding:calc(40px + env(safe-area-inset-top,0px)) max(40px,env(safe-area-inset-right,0px)) 40px max(40px,env(safe-area-inset-left,0px))}
+.over h3{margin:0 0 20px;font-size:20px;color:var(--panel-dim);font-weight:500;letter-spacing:.08em}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:22px}
+.thumbs button{all:unset;cursor:pointer;display:grid;gap:8px;color:var(--panel-dim);font-size:14px}
+.thumbbox{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:6px;outline:3px solid transparent;outline-offset:3px;background:var(--paper)}
+.thumbbox .slide{visibility:visible;transform-origin:0 0}
+.thumbs button:hover .thumbbox,.thumbs button:focus-visible .thumbbox,.thumbs button[aria-current=true] .thumbbox{outline-color:var(--leaf)}
+#notes{position:fixed;left:0;right:0;bottom:0;z-index:35;background:var(--panel);padding:18px max(28px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(28px,env(safe-area-inset-left,0px));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 32px;align-items:start}
+#notes p{margin:0;max-width:72ch;font-size:18px;line-height:1.65;white-space:pre-line}
+#notes .meta{color:var(--panel-dim);font-family:var(--num);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;font-size:16px;line-height:1.7}
+#help{position:fixed;right:max(24px,env(safe-area-inset-right,0px));bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:45;background:var(--panel);border-radius:12px;padding:20px 24px;display:grid;grid-template-columns:auto auto;gap:8px 22px;font-size:15px;max-width:calc(100vw - 48px)}
+#help b{font-family:var(--num);font-weight:700;color:var(--leaf)}
+#help span{color:var(--panel-ink)}
+#black{position:fixed;inset:0;background:#000;z-index:38}
+#toast{position:fixed;left:50%;bottom:calc(34px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--panel);padding:10px 18px;border-radius:999px;font-size:15px;z-index:50;transition:opacity .5s;white-space:nowrap}
+#toast.hide{opacity:0;pointer-events:none}
+body.idle{cursor:none}
+/* 3D 演出の描画面と撮影モード */
+#bgfx{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#viewport{z-index:1}
+#fx{position:fixed;inset:0;width:100%;height:100%;z-index:16;pointer-events:none}
+body.static #hud,body.static #toast,body.static #bar,body.static #bgfx,body.static #fx{display:none!important}
+body.static-full .rv{opacity:1!important;transform:none!important;animation:none!important}
+body.static-base .rv{opacity:0!important;animation:none!important}
+</style>
+
+<div id="viewport"><div id="stage">
+
+<section class="slide s1 on" id="s1" data-title="表紙">
+  <img class="bg" src="img/interior.jpg" alt="喫茶はたごの店内">
+  <div class="shade"></div>
+  <div class="box">
+    <img class="logo rv" style="--i:0" src="img/logo.png" alt="キッサはたご ロゴ">
+    <h1 class="rv" style="--i:1">喫茶はたご</h1>
+    <p class="lead rv" style="--i:2">VRChat上で週4日営業するくつろぎの喫茶店</p>
+    <p class="ev rv" style="--i:3">Spice Of VRinks 2026</p>
+    <p class="date rv" style="--i:3">2026年11月27日（金）〜29日（日）　VRChat</p>
+    <p class="by rv" style="--i:4">発表：sechiro（株式会社デジタルリージョン）</p>
+  </div>
+  <div class="foot"><span><b>喫茶はたご</b>Produced by Digitalregion（株式会社デジタルリージョン）</span></div>
+</section>
+
+<section class="slide s2" id="s2" data-title="喫茶はたごとは">
+  <p class="eyebrow">喫茶はたごとは</p>
+  <h2>VRChatの片隅にある小さな喫茶店</h2>
+  <ul>
+    <li class="rv" style="--i:0">VRChat内のコミュニティカフェイベント（2024年2月～）</li>
+    <li class="rv" style="--i:1">月・水・木・金の19:00〜21:00にグループインスタンスで定期営業</li>
+    <li class="rv" style="--i:2">常連さんからVRChatを始めたばかりの方までふらっと立ち寄れる居場所</li>
+  </ul>
+  <div class="foot"><span><b>喫茶はたご</b>Produced by Digitalregion</span><span class="pg"></span></div>
+</section>
+
+<section class="slide s3" id="s3" data-title="3つのコンセプト">
+  <p class="eyebrow">喫茶はたごのコンセプト</p>
+  <h2>開業当初から掲げている3つのコンセプト</h2>
+  <div class="grid">
+    <div class="card rv" style="--i:0"><img class="ph" src="img/interior_concept.jpg" alt="喫茶はたごの店内"><div class="badge">01</div><h3>一人でも来られる<br>交流の場</h3><p class="role">としての役割</p></div>
+    <div class="card rv" style="--i:1"><img class="ph" src="img/posters_concept.jpg" alt="店内の壁に並ぶイベントのポスター"><div class="badge">02</div><h3>コミュニティハブ</h3><p class="role">としての役割</p></div>
+    <div class="card rv" style="--i:2"><img class="ph" src="img/gallery.jpg" alt="店内に展示したにがおえ"><div class="badge">03</div><h3>文化発信地</h3><p class="role">としての役割</p></div>
+  </div>
+  <div class="foot"><span><b>喫茶はたご</b>Produced by Digitalregion</span><span class="pg"></span></div>
+</section>
+
+<section class="slide s4" id="s4" data-title="店内でできること">
+  <p class="eyebrow">店内のようす</p>
+  <h2>店内でできること</h2>
+  <div class="grid">
+    <div class="card rv" style="--i:0"><img class="ph" src="img/chat_group.jpg" alt="縁側でみんなで写っている様子"><h3>雑談・交流</h3><p>常連さんからVRChatを始めたばかりの方までふらっと立ち寄ってお話しができます。<br>作業での利用も大歓迎</p></div>
+    <div class="card rv" style="--i:1"><img class="ph" src="img/event_boards.jpg" alt="店内のイベントタイムテーブルとイベントカレンダー"><h3>イベント・ワールド紹介</h3><p>VRChatで開催されるイベントのポスターを店内に掲示しています。グループページへのリンクが付いたものもあります。<br>初心者向けのガイドやおすすめワールドのポータルを置いています</p></div>
+    <div class="card rv" style="--i:2"><img class="ph" src="img/music_shelf.jpg" alt="楽曲と作品を展示している棚"><h3>VRアーティスト楽曲展示</h3><p>タワワレコードに入荷した新譜の一部を展示しています。カートのアイコンのオブジェクトからBOOTHの商品ページが<br>再生ボタンのオブジェクトからYouTubeのページが開きます。</p></div>
+  </div>
+  <div class="foot"><span><b>喫茶はたご</b>Produced by Digitalregion</span><span class="pg"></span></div>
+</section>
+
+<section class="slide s5" id="s5" data-title="来店のしかた">
+  <p class="eyebrow">喫茶はたごへ</p>
+  <h2>来店のしかた</h2>
+  <div class="cols">
+    <div>
+      <ol>
+        <li class="rv" style="--i:0"><span class="n">1</span><span>VRChatで喫茶「はたご」の<br>グループに参加する（参加は無料）</span></li>
+        <li class="rv" style="--i:1"><span class="n">2</span><span>営業時間に喫茶「はたご」の<br>グループインスタンスへ</span></li>
+      </ol>
+      <div class="card hours rv" style="--i:2">
+        <p class="k">営業時間</p>
+        <p class="v">月・水・木・金　<span>19:00〜21:00</span></p>
+        <p class="s">定休日：火・土・日　※PC版のVRChatが必要です</p>
+      </div>
+      <p class="close rv" style="--i:3">イベント前のひまつぶしに　作業の合間の休憩に<br>ぜひお越しください。</p>
+    </div>
+    <div>
+      <div class="gpanel rv" style="--i:1">
+        <p class="k">VRChatのグループ</p>
+        <p class="name">喫茶「はたご」</p>
+        <hr>
+        <p class="k">グループID</p>
+        <p class="id">HATAGO.4647</p>
+      </div>
+      <p class="small rv" style="--i:3">開店前にグループからお知らせが届きます<span>X（営業のお知らせ）：@vrhatago</span></p>
+    </div>
+  </div>
+  <div class="foot"><span><b>喫茶はたご</b>Produced by Digitalregion</span><span class="pg"></span></div>
+</section>
+
+<section class="slide s6" id="s6" data-title="お店の仕組み">
+  <p class="eyebrow">お店の仕組み</p>
+  <h2>サブスクや投げ銭をスタッフへの報酬にあてて営業しています</h2>
+  <p class="subt rv" style="--i:0">VRChatクリエイターエコノミーに初めて対応した恒常開催のイベントです</p>
+  <div class="flow">
+    <div class="card node rv" style="--i:1"><h3>お客さま</h3><p>ご来店・サブスク・投げ銭</p></div>
+    <div class="arr rv" style="--i:2"><i></i><span>サブスク／投げ銭／有償チケット</span></div>
+    <div class="card node mid rv" style="--i:3"><h3>喫茶はたご</h3><p>グループインスタンスで営業</p></div>
+    <div class="arr rv" style="--i:4"><i></i><span>報酬</span></div>
+    <div class="card node rv" style="--i:5"><h3>スタッフ</h3><p>「アルバイト」として<br>報酬を受け取る</p></div>
+  </div>
+  <div class="bottom">
+    <div class="card rv" style="--i:6"><h4>サブスク特典（一例）</h4><ul><li>専用カップ・店内の給仕ギミック</li><li>鍵付きの専用個室・貸し切り利用（スタッフ派遣OK）</li><li>店内へのポスター掲示・作品の展示</li></ul><p class="note">※プランにより内容が異なります</p></div>
+    <div class="card tk rv" style="--i:7"><h4>有償チケットイベント</h4><p>アバターにがおえ屋さん<br>投げ銭ライブ　など</p><p class="cap">描かれた似顔絵は店内に展示しました</p></div>
+  </div>
+  <div class="foot"><span><b>喫茶はたご</b>Produced by Digitalregion</span><span class="pg"></span></div>
+</section>
+
+<section class="slide s7" id="s7" data-title="喫茶はたごの実績">
+  <p class="eyebrow">喫茶はたごの実績</p>
+  <h2>VRChatクリエイターエコノミーを導入して2年9か月</h2>
+  <div class="cols">
+    <div class="big rv" style="--i:0">
+      <p class="k">クリエイターエコノミーで<br>営業を続けて</p>
+      <p class="num"><span data-count="2">2</span><small>年</small><span data-count="9">9</span><small>か月</small></p>
+      <p class="since">2024年2月の開店から<br>2026年11月の今日まで</p>
+      <hr>
+      <p class="run">月・水・木・金　19:00〜21:00<br>週4日の定期営業を継続中</p>
+    </div>
+    <div class="list">
+      <div class="card rv" style="--i:1"><h3>スタッフに報酬を払うお店として開店</h3><p>サブスクで収益化し会社からスタッフに報酬を払う「現実のカフェと同じように働ける初めてのお店」として始めました</p></div>
+      <div class="card rv" style="--i:2"><h3>VRChat社とのパートナー契約</h3><p>VRChat社とCommercial Partnership Agreementを結び<br>パートナーとして運営しています。</p></div>
+      <div class="card rv" style="--i:3"><h3>VRChat内での初の常設型商用イベント店舗</h3></div>
+    </div>
+  </div>
+  <div class="foot"><span><b>喫茶はたご</b>Produced by Digitalregion</span><span class="pg"></span></div>
+</section>
+
+<section class="slide s8" id="s8" data-title="あゆみ 2024年">
+  <p class="eyebrow">これまでの喫茶はたご</p>
+  <h2>お店とイベントのあゆみ　2024年</h2>
+  <ul class="tl">
+    <li class="rv" style="--i:0"><span class="d">2月</span><span class="t">開店</span><span class="x">クリエイターエコノミーで収益化しスタッフに報酬を払うお店として開店。プレオープン2/23・本オープン3/8</span></li>
+    <li class="rv" style="--i:1"><span class="d">2〜3月</span><span class="t">クリエイターエコノミーの解説記事を公開</span><span class="x">仕組みと実装の手順を会社のnoteで公開</span></li>
+    <li class="rv" style="--i:2"><span class="d">6月</span><span class="t">VR華道教室（サブスク限定）</span><span class="x">はたご初めてのサブスクライバー限定イベント。講師はVRC華道部部長のたけやさん</span></li>
+    <li class="rv" style="--i:3"><span class="d">8月</span><span class="t">SF作家・高島雄哉さん講演会</span><span class="x">「『メタバースブーム』をSF考証する！」をテーマに講演</span></li>
+    <li class="rv" style="--i:4"><span class="d">10月</span><span class="t">サブスクメニューを拡充</span><span class="x">貸し切り権とスタッフ派遣つきの「大得意様」を追加。10/20に初めての有償貸し切り営業</span></li>
+    <li class="rv" style="--i:5"><span class="d">11月</span><span class="t">週4日営業に</span><span class="x">木曜を加え月・水・木・金の19〜21時に</span></li>
+    <li class="rv" style="--i:6"><span class="d">11月</span><span class="t">エコサポを開始</span><span class="x">はたごのノウハウでクリエイターのクリエイターエコノミー導入を支援するサービス</span></li>
+  </ul>
+  <div class="foot"><span><b>喫茶はたご</b>Produced by Digitalregion</span><span class="pg"></span></div>
+</section>
+
+<section class="slide s9" id="s9" data-title="あゆみ 2025〜2026年">
+  <p class="eyebrow">これまでの喫茶はたご</p>
+  <h2>お店とイベントのあゆみ　2025〜2026年</h2>
+  <ul class="tl">
+    <li class="rv" style="--i:0"><span class="d">2025年1月</span><span class="t">初の投げ銭ライブ</span><span class="x">狐ノ里たけのこさんのミニライブ。投げ銭は10,000 VRChat Creditsを超えた。投げ銭ギミックを店内に常設</span></li>
+    <li class="rv" style="--i:1"><span class="d">2025年2月</span><span class="t">アバターにがおえ屋さん</span><span class="x">単発購入の有償チケットで絵師さんが目の前で似顔絵を描く企画<br>今は毎月開催</span></li>
+    <li class="rv" style="--i:2"><span class="d">2026年4月</span><span class="t">店内広告プランを刷新</span><span class="x">協賛広告プランを新設。ポスター・商品・協賛の3段階の店内広告をサブスクで提供</span></li>
+    <li class="rv" style="--i:3"><span class="d">2026年6月</span><span class="t">RoomieTale様の家具</span><span class="x">RoomieTale様のご提供でTEAC・カリモク家具・オカムラの公式3Dモデルを設置。店内から販売ページを開ける</span></li>
+    <li class="rv" style="--i:4"><span class="d">2026年6月</span><span class="t">コンテンツ東京に出展</span><span class="x">VRChat公式特設エリア<br>「VRChat Entertainment &amp; IP Showcase」で紹介</span></li>
+  </ul>
+  <div class="foot"><span><b>喫茶はたご</b>Produced by Digitalregion</span><span class="pg"></span></div>
+</section>
+
+<section class="slide s10" id="s10" data-title="グループ人数の推移">
+  <p class="eyebrow">これまでの喫茶はたご</p>
+  <h2>グループ人数の推移</h2>
+  <p class="subt">2024年2月のグループ作成から2026年11月27日に4,243人</p>
+  <svg id="chart" viewBox="0 0 1424 560" role="img" aria-label="喫茶はたごのグループ人数の推移。2024年2月の0人から2026年11月27日の4,243人まで"></svg>
+  <p class="cap">2024年3〜6月は記録がないため点線で結んでいます</p>
+  <div class="foot"><span><b>喫茶はたご</b>Produced by Digitalregion</span><span class="pg"></span></div>
+</section>
+
+<section class="slide s11" id="s11" data-title="クリエイター・イベント主催の方へ">
+  <p class="eyebrow">クリエイター・イベント主催の方へ</p>
+  <h2>店内にイベントのポスターや作品を置けます</h2>
+  <div class="grid">
+    <div class="cc rv" style="--i:0;background:var(--matcha)"><h3>ポスター掲示</h3><div class="tags"><span style="color:var(--matcha)">サブスク特典</span><span style="color:var(--matcha)">ポスター交換</span></div><p>店内にポスターを掲示します。イベントのポスターにはグループページへのリンクも設定できます。<br>ポスター交換：あなたのイベントやワールドに喫茶はたごのポスターを置いてくださる方には無料で掲示します</p></div>
+    <div class="cc rv" style="--i:1;background:var(--olive)"><h3>作品の展示</h3><div class="tags"><span style="color:var(--olive)">サブスク特典</span></div><p>3Dオブジェクトを店内に置きBOOTHの商品ページへのリンクを付けられます。</p></div>
+    <div class="cc rv" style="--i:2;background:var(--brick)"><h3>協賛広告スペース</h3><div class="tags"><span style="color:var(--brick)">サブスク特典</span></div><p>ワールドポータル<br>アバターペデスタル<br>カスタムギミック<br>アニメーション<br>にも対応した広告スペースを一緒に作ります。</p></div>
+  </div>
+  <p class="ask rv" style="--i:3">詳しくは営業中の喫茶はたごまたはX（@vrhatago）でお尋ねください</p>
+  <div class="foot"><span><b>喫茶はたご</b>Produced by Digitalregion</span><span class="pg"></span></div>
+</section>
+
+<section class="slide s12" id="s12" data-title="アバターにがおえ屋">
+  <p class="eyebrow">今やっていること</p>
+  <h2>毎月恒例の「アバターにがおえ屋」</h2>
+  <div class="cols">
+    <div>
+      <div class="when rv" style="--i:0"><p class="k">今月の開催</p><p class="v">11/30<small>（月）</small>20:00〜</p></div>
+      <ul>
+        <li class="rv" style="--i:1">個性豊かな「にがおえ屋さん」が<br>あなたのアバターをイラスト化して<br>VRChatのPrint機能で直接お渡しします</li>
+        <li class="rv" style="--i:2">今回の「にがおえ屋さん」<br>SQ合金さん・注射器さん・ぬたさん・家篭ぜくすさん</li>
+        <li class="rv" style="--i:3">利用料金は1000〜3000VC<br>（にがおえ屋さんごとに価格が異なります）</li>
+      </ul>
+    </div>
+    <img class="poster rv" style="--i:1" src="img/nigaoe_poster.jpg" alt="アバターにがおえ屋 11月30日のポスター">
+  </div>
+  <div class="foot"><span><b>喫茶はたご</b>Produced by Digitalregion</span><span class="pg"></span></div>
+</section>
+
+<section class="slide s13" id="s13" data-title="モミの木">
+  <p class="eyebrow">今やっていること</p>
+  <h2>クリスマスに向けて縁側でモミの木を育てています</h2>
+  <div class="cols">
+    <div class="rv" style="--i:0"><img class="ph" src="img/momi_tree.jpg" alt="縁側のモミの木と「みんなのお世話」の看板"><p class="cap">喫茶はたごの縁側にあるモミの木と「みんなのお世話」の看板</p></div>
+    <div>
+      <div class="box rv" style="--i:1">全員のお世話で<br>大きくなります</div>
+      <h4 class="rv" style="--i:2">お世話のしかた</h4>
+      <ul>
+        <li class="rv" style="--i:3">じょうろを持って土の上で「使う」と<br>水やりができます（1日1回）</li>
+        <li class="rv" style="--i:4">喫茶はたごの営業中の水やりは<br>継続してカウントされます</li>
+      </ul>
+    </div>
+  </div>
+  <div class="banner rv" style="--i:5">クリスマスまでぜひ育てに来てください</div>
+  <div class="foot"><span><b>喫茶はたご</b>Produced by Digitalregion</span><span class="pg"></span></div>
+</section>
+
+</div></div>
+
+<canvas id="bgfx" aria-hidden="true"></canvas>
+<canvas id="fx" aria-hidden="true" hidden></canvas>
+<div id="bar"></div>
+<div id="hud" aria-label="操作">
+  <button id="bAll" type="button">一覧</button>
+  <button id="bNotes" type="button" aria-pressed="false">ノート</button>
+  <button id="bAuto" type="button" aria-pressed="false">自動再生</button>
+  <button id="bFull" type="button">全画面</button>
+  <button id="bHelp" type="button">？</button>
+</div>
+<div id="overview" class="over" hidden><h3>全ページ（クリックで移動、Escで閉じる）</h3><div class="thumbs" id="thumbs"></div></div>
+<div id="notes" hidden><p id="noteText"></p><div class="meta" id="noteMeta"></div></div>
+<div id="help" hidden>
+  <b>→ / Space / クリック</b><span>次のページ</span>
+  <b>← / 画面の左側をクリック</b><span>前のページ</span>
+  <b>F</b><span>全画面</span>
+  <b>N</b><span>発表者ノート</span>
+  <b>O</b><span>全ページの一覧</span>
+  <b>B</b><span>黒画面</span>
+  <b>P</b><span>自動再生（10秒ごと）</span>
+  <b>Esc</b><span>開いているものを閉じる</span>
+</div>
+<div id="black" hidden></div>
+<div id="toast">→キーかクリックで次へ　？で操作説明</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+  "use strict";
+  var NOTES = [
+    "喫茶はたごのsechiroです。VRChatで週4日、夜に営業している喫茶店です。\n今日は、はたごがどんなお店で、どうやって来られるかを最初にお話しします。そのあと、VRChatのクリエイターエコノミーを使って2年9か月続けてきた歩みを紹介します。",
+    "喫茶はたごは、2024年2月に開店したVRChat内のコミュニティカフェイベントです。\n月・水・木・金の19時から21時に、喫茶「はたご」のグループインスタンスで営業しています。\n常連さんから、VRChatを始めたばかりの方まで、毎日いろいろな方が立ち寄ってくれています。",
+    "はたごは開業当初から、3つの役割を掲げています。\n1つ目は、初心者を含めて、一人でも来られる交流の場としての役割。2つ目は、コミュニティハブとしての役割。3つ目は、文化発信地としての役割です。\n次のページから、実際に店内でできることを紹介します。",
+    "では、店内でできることです。店内はこんな感じです。常連さんから始めたばかりの方まで、ふらっと立ち寄って話せます。作業での利用も歓迎です。\n壁にはイベントのポスターが並んでいて、グループページへのリンクが付いたものもあります。初心者向けのガイドや、おすすめワールドのポータルも置いています。\n音楽は、タワワレコードに入荷した新譜の一部を展示しています。カートのアイコンのオブジェクトからBOOTHの商品ページ、再生ボタンのオブジェクトからYouTubeのページが開きます。",
+    "来店のしかたは2ステップです。まず、VRChatで喫茶「はたご」のグループに参加してください。グループIDはHATAGO.4647です。\n開店前になるとグループからお知らせが届くので、営業時間にグループインスタンスに来てください。\n営業は月・水・木・金の19時から21時です。PC版のVRChatで来てください。Xの @vrhatago でも営業のお知らせを出しています。\nイベント前のひまつぶしに、作業の合間の休憩に、ぜひお越しください。",
+    "お店の仕組みです。お客さまからいただいたサブスクリプションや投げ銭、有償チケットの収入を、スタッフへの報酬にあてています。\nサブスクの特典には、専用カップや給仕ギミック、鍵付きの個室、貸し切り利用（スタッフ派遣もOK）などがあります。\n「アバターにがおえ屋さん」や投げ銭ライブのように、有償チケットのイベントも開いています。",
+    "ここからは、はたごがどう続いてきたかです。はたごの一番の実績は、VRChatのクリエイターエコノミーを導入して、2年9か月営業を続けていることです。\n2024年2月に、サブスクで収益化して、会社からスタッフに報酬を払うお店として始めました。現実のカフェと同じように働ける初めてのお店、というのが開店時の打ち出しです。\nVRChat社とパートナー契約を結んで運営している、VRChat内での初の常設型商用店舗です。\nそれから2年9か月、週4日の定期営業を続けてきました。",
+    "2024年2月に開店しました。最初は金曜日だけの営業です。開店と同時に、クリエイターエコノミーの仕組みと実装の手順をnoteで公開しました。\n6月には、はたご初めてのサブスクライバー限定イベントとして、VRC華道部のたけやさんによるVR華道教室を開きました。\n8月には、小説家でSF考証をされている高島雄哉さんに、サブスク限定の講演会「『メタバースブーム』をSF考証する！」をしていただきました。\n10月にサブスクメニューを広げ、貸し切りの権利と、スタッフを派遣する「大得意様」プランを作りました。プライベートワールドの利用権と人的サービスを、サブスクで売る試みです。\n11月には週4日営業になり、はたごで積んだノウハウで、ほかのクリエイターの導入を手伝う「エコサポ」を始めました。",
+    "2025年1月には、狐ノ里たけのこさんのミニライブで、はたご初の投げ銭ライブを開きました。投げ銭は1万VRChat Creditsを超えました。今は投げ銭ギミックを店内に常設しています。\n2月には「アバターにがおえ屋さん」を始めました。単発購入の有償チケットで、絵師さんが目の前で似顔絵を描きます。今は毎月開いています。\n今年4月には店内広告のプランを刷新して、協賛広告プランを作りました。\n6月にはRoomieTaleさんのご提供で、TEACのターンテーブル、カリモク家具のKチェア、オカムラのSylphyという、実在する家具の公式3Dモデルを置きました。店内から販売ページも開けます。\n同じ6月に、コンテンツ東京のVRChat公式特設エリアで、はたごを紹介しました。",
+    "グループの人数です。2024年9月に1,000人、2025年2月に2,000人、9月に3,000人、今年8月に4,000人を超えて、今日は4,243人です。",
+    "クリエイターやイベント主催の方向けの話です。はたごの店内には、イベントのポスターや作品を置けます。\nサブスクの特典として、ポスターの掲示、3Dオブジェクトの展示とBOOTHへのリンク、ワールドポータルやアバターペデスタルまで対応した協賛広告スペースがあります。\nポスター交換は無料です。あなたのイベントやワールドにはたごのポスターを置いてもらえたら、はたごの店内にもポスターを掲示します。",
+    "もう一つ、毎月恒例の「アバターにがおえ屋」のお知らせです。今月は11月30日（月）の20時からです。\n個性豊かなにがおえ屋さんが、みなさんのアバターをイラストにして、VRChatのPrint機能で直接お渡しします。今回は、SQ合金さん、注射器さん、ぬたさん、家篭ぜくすさんです。\nグループに参加して、ぜひお越しください。ありがとうございました。",
+    "今、クリスマスに向けて、喫茶はたごの縁側でモミの木を育てています。来てくれた人みんなのお世話で大きくなる木です。\nじょうろを持って、土の上で使うと水やりができます。1日1回です。営業中の水やりは継続してカウントされます。\nクリスマスまで、ぜひ育てに来てください。"
+  ];
+  // 喫茶はたご実績管理（グループメンバー数の記録）
+  var MEMBERS = [["2024-02-29",0],["2024-07-15",292],["2024-07-16",312],["2024-07-19",328],["2024-07-26",367],["2024-07-30",388],["2024-07-31",397],["2024-08-02",424],["2024-08-05",457],["2024-08-09",491],["2024-08-10",523],["2024-08-13",601],["2024-08-15",648],["2024-08-17",697],["2024-08-19",739],["2024-08-23",772],["2024-08-24",802],["2024-08-27",847],["2024-08-29",873],["2024-09-03",939],["2024-09-04",950],["2024-09-10",1007],["2024-09-12",1031],["2024-09-14",1049],["2024-09-19",1128],["2024-09-26",1200],["2024-10-01",1240],["2024-10-03",1266],["2024-10-08",1308],["2024-10-10",1330],["2024-10-11",1337],["2024-10-15",1362],["2024-10-17",1378],["2024-10-19",1395],["2024-10-21",1419],["2024-10-23",1440],["2024-10-27",1443],["2024-10-31",1458],["2024-11-04",1473],["2024-11-07",1512],["2024-11-12",1537],["2024-11-22",1618],["2024-12-10",1709],["2024-12-13",1720],["2024-12-24",1786],["2025-01-20",1892],["2025-01-21",1901],["2025-01-22",1926],["2025-01-23",1947],["2025-01-24",1951],["2025-02-04",1995],["2025-02-05",2002],["2025-02-06",2010],["2025-02-09",2015],["2025-02-14",2028],["2025-02-17",2047],["2025-02-23",2074],["2025-03-04",2126],["2025-03-10",2185],["2025-03-18",2206],["2025-03-20",2225],["2025-03-25",2248],["2025-04-04",2310],["2025-04-09",2335],["2025-04-15",2368],["2025-04-25",2433],["2025-04-26",2441],["2025-04-29",2454],["2025-04-30",2459],["2025-05-01",2469],["2025-05-03",2471],["2025-05-09",2505],["2025-05-16",2548],["2025-05-17",2555],["2025-05-19",2573],["2025-05-23",2600],["2025-05-29",2646],["2025-05-31",2643],["2025-06-05",2681],["2025-06-09",2697],["2025-06-11",2707],["2025-06-13",2716],["2025-06-17",2736],["2025-06-19",2751],["2025-07-02",2773],["2025-07-04",2798],["2025-07-09",2811],["2025-07-12",2839],["2025-07-15",2849],["2025-07-17",2877],["2025-07-21",2882],["2025-07-23",2878],["2025-07-24",2902],["2025-07-29",2920],["2025-08-04",2935],["2025-08-07",2957],["2025-08-09",2962],["2025-08-15",2981],["2025-09-02",3083],["2025-09-06",3122],["2025-09-09",3123],["2025-09-17",3164],["2025-10-07",3235],["2025-10-10",3245],["2025-10-14",3252],["2025-10-21",3274],["2025-10-22",3285],["2025-10-23",3290],["2025-10-31",3316],["2025-11-04",3312],["2025-11-23",3342],["2025-12-12",3377],["2026-01-03",3378],["2026-02-20",3442],["2026-03-29",3553],["2026-03-30",3578],["2026-04-03",3590],["2026-04-17",3625],["2026-04-28",3639],["2026-06-11",3880],["2026-07-07",3943],["2026-07-24",3968],["2026-08-04",4006],["2026-11-13",4226],["2026-11-27",4243]];
+
+  var stage = document.getElementById("stage");
+  var slides = Array.prototype.slice.call(document.querySelectorAll("#stage > .slide"));
+  var N = slides.length, cur = 0, busy = false;
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // ?static=full / ?static=base は切り替え用の画像を撮るための表示（演出なし）
+  var STATIC = (/[?&]static=(full|base)/.exec(location.search) || [])[1] || null;
+  if (STATIC) { reduce = true; document.body.classList.add("static", "static-" + STATIC); }
+  slides.forEach(function(s, i){ var pg = s.querySelector(".pg"); if (pg) pg.textContent = (i + 1) + " / " + N; });
+
+  // ステージを画面に合わせる
+  function fit(){
+    var pad = window.innerWidth < 700 ? 32 : 0;
+    var s = Math.min((window.innerWidth - pad) / 1600, (window.innerHeight - pad) / 900);
+    stage.style.transform = "scale(" + s + ")";
+  }
+  window.addEventListener("resize", fit); fit();
+
+  // グラフ（横軸は日付に比例）
+  var chart = document.getElementById("chart");
+  var CW = 1424, CH = 560, L = 96, R = 1400, T = 40, B = 470, YMAX = 4500;
+  var t0 = Date.parse("2024-02-29"), t1 = Date.parse("2026-11-27");
+  function X(d){ return L + (Date.parse(d) - t0) / (t1 - t0) * (R - L); }
+  function Y(v){ return B - v / YMAX * (B - T); }
+  function el(tag, attrs, text){ var e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; chart.appendChild(e); return e; }
+  [0,1000,2000,3000,4000].forEach(function(v){
+    el("line", {x1:L, x2:R, y1:Y(v), y2:Y(v), stroke: v === 0 ? "#6b5a4a" : "#dccfb4", "stroke-width": v === 0 ? 3 : 2});
+    el("text", {x:L - 16, y:Y(v) + 7, "text-anchor":"end", "class":"ax"}, v.toLocaleString("ja-JP"));
+  });
+  [["2025-01-01"],["2026-01-01"]].forEach(function(a){ el("line", {x1:X(a[0]), x2:X(a[0]), y1:T - 10, y2:B, stroke:"#cbbd98", "stroke-width":2, "stroke-dasharray":"10 9"}); });
+  [["2024年","2024-03-10"],["2025年","2025-01-14"],["2026年","2026-01-14"]].forEach(function(a){ el("text", {x:X(a[1]), y:B + 44, "class":"yr"}, a[0]); });
+  var rest = MEMBERS.slice(1), pts = rest.map(function(r){ return X(r[0]).toFixed(1) + "," + Y(r[1]).toFixed(1); }).join(" ");
+  var area = el("polygon", {points: X(rest[0][0]).toFixed(1) + "," + B + " " + pts + " " + X(rest[rest.length - 1][0]).toFixed(1) + "," + B, fill:"#8fbf66", "fill-opacity":"0.22"});
+  var gap = el("line", {x1:X(MEMBERS[0][0]), y1:Y(0), x2:X(rest[0][0]), y2:Y(rest[0][1]), stroke:"#557f35", "stroke-width":4, "stroke-dasharray":"10 8"});
+  var line = el("polyline", {points: pts, fill:"none", stroke:"#557f35", "stroke-width":5, "stroke-linejoin":"round", "stroke-linecap":"round", pathLength:"1", "stroke-dasharray":"1", "stroke-dashoffset":"0"});
+  var marks = [];
+  [1000,2000,3000,4000].forEach(function(th){
+    var hit = MEMBERS.filter(function(r){ return r[1] >= th; })[0];
+    var d = new Date(hit[0]), g = el("g", {});
+    var c = document.createElementNS("http://www.w3.org/2000/svg", "circle"); c.setAttribute("cx", X(hit[0])); c.setAttribute("cy", Y(hit[1])); c.setAttribute("r", 11); c.setAttribute("fill", "#b35c4f"); c.setAttribute("stroke", "#f3ecdb"); c.setAttribute("stroke-width", 4); g.appendChild(c);
+    var t1e = document.createElementNS("http://www.w3.org/2000/svg", "text"); t1e.setAttribute("x", X(hit[0]) - 40); t1e.setAttribute("y", Y(hit[1]) - 52); t1e.setAttribute("class", "ml"); t1e.textContent = th.toLocaleString("ja-JP") + "人を突破"; g.appendChild(t1e);
+    var t2e = document.createElementNS("http://www.w3.org/2000/svg", "text"); t2e.setAttribute("x", X(hit[0]) - 40); t2e.setAttribute("y", Y(hit[1]) - 24); t2e.setAttribute("class", "md"); t2e.textContent = d.getFullYear() + "年" + (d.getMonth() + 1) + "月"; g.appendChild(t2e);
+    marks.push(g);
+  });
+  (function(){
+    var last = MEMBERS[MEMBERS.length - 1], g = el("g", {});
+    var c = document.createElementNS("http://www.w3.org/2000/svg", "circle"); c.setAttribute("cx", X(last[0])); c.setAttribute("cy", Y(last[1])); c.setAttribute("r", 13); c.setAttribute("fill", "#b35c4f"); c.setAttribute("stroke", "#f3ecdb"); c.setAttribute("stroke-width", 4); g.appendChild(c);
+    var a = document.createElementNS("http://www.w3.org/2000/svg", "text"); a.setAttribute("x", X(last[0]) - 6); a.setAttribute("y", Y(last[1]) + 62); a.setAttribute("text-anchor", "end"); a.setAttribute("class", "ml big"); a.textContent = "4,243人"; g.appendChild(a);
+    var b = document.createElementNS("http://www.w3.org/2000/svg", "text"); b.setAttribute("x", X(last[0]) - 6); b.setAttribute("y", Y(last[1]) + 92); b.setAttribute("text-anchor", "end"); b.setAttribute("class", "md"); b.textContent = "2026年11月27日"; g.appendChild(b);
+    marks.push(g);
+  })();
+
+  // ページごとの動き
+  function play(i){
+    var s = slides[i];
+    if (reduce) return;
+    if (s.id === "s7") {
+      s.querySelectorAll("[data-count]").forEach(function(n, k){
+        var to = +n.getAttribute("data-count"), start = performance.now() + 450 + k * 650, dur = 900;
+        n.textContent = "0";
+        requestAnimationFrame(function tick(now){ var p = Math.min(1, Math.max(0, (now - start) / dur)); n.textContent = String(Math.round(to * (1 - Math.pow(1 - p, 3)))); if (p < 1) requestAnimationFrame(tick); });
+      });
+    }
+    if (s.id === "s10") {
+      line.animate([{strokeDashoffset: 1}, {strokeDashoffset: 0}], {duration: 2200, delay: 350, easing: "cubic-bezier(.4,.1,.2,1)", fill: "both"});
+      area.animate([{opacity: 0}, {opacity: 1}], {duration: 900, delay: 1800, fill: "both"});
+      gap.animate([{opacity: 0}, {opacity: 1}], {duration: 500, delay: 250, fill: "both"});
+      marks.forEach(function(g, k){ g.animate([{opacity: 0, transform: "translateY(10px)"}, {opacity: 1, transform: "none"}], {duration: 500, delay: 900 + k * 380, fill: "both"}); });
+    }
+  }
+
+
+  // ===== 3D の切り替え演出（three.js）。使えないときは CSS の切り替えに戻す =====
+  var FX = (function(){
+    var api = { ready: function(){ return false; }, run: null };
+    if (STATIC || reduce || !window.THREE) return api;
+    var canvas = document.getElementById("fx"), viewport = document.getElementById("viewport");
+    var renderer;
+    try { renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true }); }
+    catch (e) { return api; }
+    if (!renderer.getContext()) return api;
+    var PR = Math.min(window.devicePixelRatio || 1, 2);
+    renderer.setPixelRatio(PR);
+    var scene = new THREE.Scene();
+    var camera = new THREE.PerspectiveCamera(35, 1, 1, 200000);
+    var full = [], base = [], loaded = 0, failed = false;
+    var loader = new THREE.TextureLoader();
+    function load(url, arr, i){
+      loader.load(url, function(t){ t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; arr[i] = t; loaded++; },
+        undefined, function(){ failed = true; });
+    }
+    for (var i = 0; i < N; i++) { var nn = String(i + 1).padStart(2, "0"); load("img/snap/full-" + nn + ".jpg", full, i); load("img/snap/base-" + nn + ".jpg", base, i); }
+    var W = 1600, H = 900, D = 1000;
+    function layout(){
+      var w = window.innerWidth, h = window.innerHeight, pad = w < 700 ? 32 : 0;
+      renderer.setSize(w, h, false);
+      var s = Math.min((w - pad) / 1600, (h - pad) / 900);
+      W = 1600 * s; H = 900 * s;
+      camera.aspect = w / h; camera.fov = 35; camera.updateProjectionMatrix();
+      D = (h / 2) / Math.tan(THREE.MathUtils.degToRad(35 / 2));
+      camera.position.set(0, 0, D); camera.lookAt(0, 0, 0);
+    }
+    window.addEventListener("resize", layout); layout();
+    function ease(t){ return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+    function clamp01(x){ return Math.max(0, Math.min(1, x)); }
+    function plane(tex, opts){
+      var m = new THREE.MeshBasicMaterial({ map: tex, transparent: !!(opts && opts.transparent), depthWrite: !(opts && opts.transparent) });
+      var mesh = new THREE.Mesh(new THREE.PlaneGeometry(W, H), m); return mesh;
+    }
+    function disposeTree(o){ o.traverse(function(x){ if (x.geometry) x.geometry.dispose(); if (x.material) x.material.dispose(); }); }
+
+    // 立方体の回転
+    function cube(fromT, toT, dir){
+      var g = new THREE.Group(); g.position.z = -W / 2; scene.add(g);
+      var a = plane(fromT); a.position.z = W / 2; g.add(a);
+      var b = plane(toT); b.position.x = dir * W / 2; b.rotation.y = dir * Math.PI / 2; g.add(b);
+      return { dur: 1150, root: g, update: function(p){
+        var e = ease(p); g.rotation.y = -dir * e * Math.PI / 2;
+        camera.position.z = D + Math.sin(Math.PI * p) * W * 0.6;
+        a.material.color.setScalar(1 - 0.5 * e); b.material.color.setScalar(0.5 + 0.5 * e);
+      } };
+    }
+
+    // 粒になって崩れ、次のページの形に組み上がる
+    function particles(fromT, toT){
+      var NX = 240, NY = 135, n = NX * NY;
+      var auv = new Float32Array(n * 2), rnd = new Float32Array(n * 3), pos = new Float32Array(n * 3);
+      for (var j = 0, k = 0; j < NY; j++) for (var i = 0; i < NX; i++, k++) {
+        auv[k * 2] = (i + .5) / NX; auv[k * 2 + 1] = (j + .5) / NY;
+        rnd[k * 3] = Math.random(); rnd[k * 3 + 1] = Math.random(); rnd[k * 3 + 2] = Math.random();
+      }
+      var geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute("auv", new THREE.BufferAttribute(auv, 2));
+      geo.setAttribute("rnd", new THREE.BufferAttribute(rnd, 3));
+      var mat = new THREE.ShaderMaterial({
+        uniforms: { p: { value: 0 }, uWH: { value: new THREE.Vector2(W, H) }, uSize: { value: (W / NX) * PR * 1.2 }, uD: { value: D }, tFrom: { value: fromT }, tTo: { value: toT } },
+        vertexShader: [
+          "attribute vec2 auv; attribute vec3 rnd;",
+          "uniform float p; uniform vec2 uWH; uniform float uSize; uniform float uD;",
+          "varying vec2 vUv; varying float vSide; varying float vT;",
+          "float e3(float t){ return t < .5 ? 4.*t*t*t : 1. - pow(-2.*t + 2., 3.) / 2.; }",
+          "void main(){",
+          "  vec3 bp = vec3((auv.x - .5) * uWH.x, (auv.y - .5) * uWH.y, 0.);",
+          "  float ang = rnd.x * 6.28318;",
+          "  vec3 sc = bp + vec3(cos(ang) * uWH.x * .45 * rnd.y, sin(ang) * uWH.y * .55 * rnd.y + uWH.y * .2 * rnd.z, (rnd.z - .25) * uWH.x * 1.1);",
+          "  float t;",
+          "  if (p < .5) { t = clamp((p * 2. - rnd.x * .35) / .65, 0., 1.); vSide = 0.; }",
+          "  else { t = 1. - clamp(((p - .5) * 2. - rnd.y * .35) / .65, 0., 1.); vSide = 1.; }",
+          "  float tt = e3(t); vT = tt;",
+          "  vec3 q = mix(bp, sc, tt);",
+          "  float sw = tt * (rnd.z - .5) * 2.2; float cs = cos(sw), sn = sin(sw);",
+          "  q.xy = mix(q.xy, vec2(cs * q.x - sn * q.y, sn * q.x + cs * q.y), tt);",
+          "  vUv = auv;",
+          "  vec4 mv = modelViewMatrix * vec4(q, 1.);",
+          "  gl_PointSize = uSize * (uD / -mv.z) * (1. + tt * .5);",
+          "  gl_Position = projectionMatrix * mv;",
+          "}"].join("\n"),
+        fragmentShader: [
+          "uniform sampler2D tFrom; uniform sampler2D tTo; varying vec2 vUv; varying float vSide; varying float vT;",
+          "void main(){",
+          "  vec4 c = vSide < .5 ? texture2D(tFrom, vUv) : texture2D(tTo, vUv);",
+          "  if (vT > .02) { vec2 d = gl_PointCoord - .5; if (dot(d, d) > .25) discard; }",
+          "  gl_FragColor = vec4(c.rgb, 1.);",
+          "}"].join("\n"),
+        depthWrite: true
+      });
+      var pts = new THREE.Points(geo, mat); pts.frustumCulled = false;
+      var g = new THREE.Group(); g.add(pts); scene.add(g);
+      var a = plane(fromT, { transparent: true }); a.position.z = 2; a.renderOrder = 2; g.add(a);
+      var b = plane(toT, { transparent: true }); b.position.z = 2; b.renderOrder = 2; g.add(b);
+      return { dur: 2000, root: g, update: function(p){
+        mat.uniforms.p.value = p;
+        a.material.opacity = 1 - clamp01(p / .07); a.visible = a.material.opacity > 0;
+        b.material.opacity = clamp01((p - .93) / .07); b.visible = b.material.opacity > 0;
+        camera.position.z = D + Math.sin(Math.PI * p) * W * .25;
+      } };
+    }
+
+    // ページめくり（右下からめくれて左へ）
+    function flip(fromT, toT){
+      var g = new THREE.Group(); scene.add(g);
+      var under = plane(toT); under.position.z = -1; g.add(under);
+      var r = W * 0.085, slope = 0.28;
+      var mat = new THREE.ShaderMaterial({
+        uniforms: { map: { value: fromT }, curlX: { value: 0 }, r: { value: r }, slope: { value: slope }, backCol: { value: new THREE.Color(0xefe5cf) } },
+        vertexShader: [
+          "uniform float curlX; uniform float r; uniform float slope; varying vec2 vUv; varying float vShade;",
+          "void main(){",
+          "  vec3 p = position; float d = p.x - curlX + p.y * slope; vShade = 1.;",
+          "  if (d > 0.) { float a = d / r;",
+          "    if (a < 3.14159) { p.x -= d; p.x += r * sin(a); p.z = r * (1. - cos(a)); vShade = 1. - .28 * sin(a); }",
+          "    else { p.x -= d; p.x -= (d - 3.14159 * r); p.z = 2. * r; vShade = .92; } }",
+          "  vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);",
+          "}"].join("\n"),
+        fragmentShader: [
+          "uniform sampler2D map; uniform vec3 backCol; varying vec2 vUv; varying float vShade;",
+          "void main(){ vec4 c = texture2D(map, vUv); vec3 col = gl_FrontFacing ? c.rgb : mix(c.rgb, backCol, .88); gl_FragColor = vec4(col * vShade, 1.); }"].join("\n"),
+        side: THREE.DoubleSide
+      });
+      var page = new THREE.Mesh(new THREE.PlaneGeometry(W, H, 200, 50), mat); g.add(page);
+      var x0 = W / 2 + slope * H / 2 + 2, x1 = -W / 2 - slope * H / 2 - Math.PI * r - W * 0.6;
+      return { dur: 1400, root: g, update: function(p){ mat.uniforms.curlX.value = x0 + (x1 - x0) * ease(p); } };
+    }
+
+    // 奥へのズーム（カメラが前に進んで次のページに飛び込む）
+    function zoom(fromT, toT){
+      var g = new THREE.Group(); scene.add(g);
+      var b = plane(toT, { transparent: true }); b.renderOrder = 1; g.add(b);
+      var a = plane(fromT, { transparent: true }); a.renderOrder = 2; g.add(a);
+      return { dur: 1400, root: g, update: function(p){
+        var e = ease(p);
+        a.position.z = D * 0.92 * Math.pow(clamp01(p / .7), 2); a.material.opacity = 1 - clamp01((p - .2) / .4);
+        b.position.z = -D * 2.6 * (1 - e); b.material.opacity = clamp01((p - .18) / .4);
+      } };
+    }
+
+    // 進む向きのときの演出（行き先のページ番号で決める）。戻るときは立方体（粒は両方向）
+    var FORWARD = { 2: "particles", 3: "cube", 4: "cube", 5: "flip", 6: "cube", 7: "cube", 8: "particles", 9: "flip", 10: "cube", 11: "cube", 12: "zoom", 13: "flip" };
+    api.ready = function(){ return !failed && loaded === N * 2; };
+    api.run = function(fromIdx, toIdx, dir, onLand, onDone){
+      var type = dir > 0 ? FORWARD[toIdx + 1] : (FORWARD[fromIdx + 1] === "particles" ? "particles" : "cube");
+      var fT = full[fromIdx], tT = base[toIdx];
+      layout();
+      var fx = type === "particles" ? particles(fT, tT) : type === "flip" ? flip(fT, tT) : type === "zoom" ? zoom(fT, tT) : cube(fT, tT, dir);
+      fx.update(0);
+      canvas.hidden = false; renderer.render(scene, camera);
+      viewport.style.opacity = "0";
+      var t0 = performance.now();
+      function frame(now){
+        var p = Math.min(1, (now - t0) / fx.dur);
+        fx.update(p); renderer.render(scene, camera);
+        if (p < 1) { requestAnimationFrame(frame); return; }
+        onLand();
+        viewport.style.opacity = "";
+        requestAnimationFrame(function(){
+          canvas.hidden = true; scene.remove(fx.root); disposeTree(fx.root);
+          camera.position.set(0, 0, D); onDone();
+        });
+      }
+      requestAnimationFrame(frame);
+    };
+    return api;
+  })();
+
+  // ===== 外側の暗い部分に漂う粒（湯気・茶葉） =====
+  (function ambient(){
+    if (STATIC || reduce || !window.THREE) return;
+    var cv = document.getElementById("bgfx"), r;
+    try { r = new THREE.WebGLRenderer({ canvas: cv, antialias: false, alpha: true }); } catch (e) { return; }
+    if (!r.getContext()) return;
+    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    var sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -10, 10);
+    var n = 700, pos = new Float32Array(n * 3), sp = new Float32Array(n * 2), col = new Float32Array(n * 3);
+    var cream = new THREE.Color(0xf3ecdb), leaf = new THREE.Color(0x8fbf66);
+    for (var i = 0; i < n; i++) {
+      pos[i * 3] = Math.random() * 2 - 1; pos[i * 3 + 1] = Math.random() * 2 - 1; pos[i * 3 + 2] = 0;
+      sp[i * 2] = 0.00025 + Math.random() * 0.0007; sp[i * 2 + 1] = Math.random() * 6.28;
+      var c = Math.random() < .22 ? leaf : cream; col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+    }
+    var geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+    var dot = document.createElement("canvas"); dot.width = dot.height = 64;
+    var g2 = dot.getContext("2d"), gr = g2.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g2.fillStyle = gr; g2.fillRect(0, 0, 64, 64);
+    var mat = new THREE.PointsMaterial({ size: 9, map: new THREE.CanvasTexture(dot), vertexColors: true, transparent: true, opacity: .32, depthWrite: false, sizeAttenuation: false });
+    sc.add(new THREE.Points(geo, mat));
+    function size(){ r.setSize(window.innerWidth, window.innerHeight, false); }
+    window.addEventListener("resize", size); size();
+    var last = performance.now();
+    (function tick(now){
+      requestAnimationFrame(tick);
+      if (document.hidden) { last = now; return; }
+      var dt = Math.min(50, now - last); last = now;
+      for (var i = 0; i < n; i++) {
+        pos[i * 3 + 1] += sp[i * 2] * dt * 0.06;
+        pos[i * 3] += Math.sin(now * 0.0004 + sp[i * 2 + 1]) * 0.00012 * dt;
+        if (pos[i * 3 + 1] > 1.05) { pos[i * 3 + 1] = -1.05; pos[i * 3] = Math.random() * 2 - 1; }
+      }
+      geo.attributes.position.needsUpdate = true;
+      r.render(sc, cam);
+    })(last);
+  })();
+
+  // ページ送り（3D 演出が使えないときの立体的な切り替え）
+  function go(n, opts){
+    n = Math.max(0, Math.min(N - 1, n));
+    if (n === cur || busy) return;
+    var from = slides[cur], to = slides[n], dir = n > cur ? 1 : -1, prevIdx = cur;
+    cur = n; update();
+    if (reduce || (opts && opts.instant)) {
+      from.classList.remove("on"); to.classList.add("on"); play(n); return;
+    }
+    if (FX.ready()) {
+      busy = true;
+      FX.run(prevIdx, n, dir, function(){ from.classList.remove("on"); to.classList.add("on"); play(n); }, function(){ busy = false; });
+      return;
+    }
+    busy = true;
+    from.classList.add("moving"); to.classList.add("moving");
+    var ease = "cubic-bezier(.65,.05,.3,1)", dur = 800;
+    from.animate([
+      {transform: "translateX(0) rotateY(0deg)", opacity: 1},
+      {transform: "translateX(" + (-dir * 52) + "%) rotateY(" + (dir * 48) + "deg)", opacity: 0}
+    ], {duration: dur, easing: ease, fill: "forwards"});
+    var a = to.animate([
+      {transform: "translateX(" + (dir * 52) + "%) rotateY(" + (-dir * 48) + "deg)", opacity: 0},
+      {transform: "translateX(0) rotateY(0deg)", opacity: 1}
+    ], {duration: dur, easing: ease, fill: "forwards"});
+    from.classList.remove("on"); to.classList.add("on"); play(n);
+    a.onfinish = function(){
+      from.classList.remove("moving"); to.classList.remove("moving");
+      from.getAnimations().forEach(function(x){ x.cancel(); });
+      to.getAnimations().forEach(function(x){ if (x.effect && x.effect.target === to) x.cancel(); });
+      busy = false;
+    };
+  }
+  function next(){ go(cur + 1); }
+  function prev(){ go(cur - 1); }
+
+  // 発表者ノート・経過時間
+  var notesEl = document.getElementById("notes"), noteText = document.getElementById("noteText"), noteMeta = document.getElementById("noteMeta");
+  var startAt = null;
+  function fmt(ms){ var s = Math.floor(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+  function update(){
+    document.getElementById("bar").style.width = ((cur + 1) / N * 100) + "%";
+    noteText.textContent = NOTES[cur] || "";
+    try { history.replaceState(null, "", "#p" + (cur + 1)); } catch (e) {}
+    if (cur > 0 && startAt === null) startAt = Date.now();
+    renderMeta();
+    Array.prototype.forEach.call(document.querySelectorAll("#thumbs button"), function(b, i){ b.setAttribute("aria-current", i === cur ? "true" : "false"); });
+  }
+  function renderMeta(){ noteMeta.textContent = (cur + 1) + " / " + N + "\n経過 " + (startAt ? fmt(Date.now() - startAt) : "0:00"); noteMeta.style.whiteSpace = "pre"; }
+  setInterval(function(){ if (!notesEl.hidden) renderMeta(); }, 1000);
+  function toggleNotes(){ notesEl.hidden = !notesEl.hidden; document.getElementById("bNotes").setAttribute("aria-pressed", String(!notesEl.hidden)); }
+
+  // 全ページの一覧
+  var overview = document.getElementById("overview"), thumbs = document.getElementById("thumbs"), built = false;
+  function buildThumbs(){
+    if (built) return; built = true;
+    slides.forEach(function(s, i){
+      var b = document.createElement("button"); b.type = "button";
+      var box = document.createElement("div"); box.className = "thumbbox";
+      var c = s.cloneNode(true); c.removeAttribute("id"); Array.prototype.forEach.call(c.querySelectorAll("[id]"), function(x){ x.removeAttribute("id"); }); c.classList.remove("on", "moving"); c.setAttribute("aria-hidden", "true");
+      box.appendChild(c); b.appendChild(box);
+      var cap = document.createElement("span"); cap.textContent = (i + 1) + ". " + (s.getAttribute("data-title") || ""); b.appendChild(cap);
+      b.addEventListener("click", function(ev){ ev.stopPropagation(); toggleOverview(false); go(i, {instant: true}); });
+      thumbs.appendChild(b);
+    });
+    sizeThumbs();
+  }
+  function sizeThumbs(){
+    Array.prototype.forEach.call(thumbs.querySelectorAll(".thumbbox"), function(box){
+      var c = box.firstChild; c.style.transform = "scale(" + (box.clientWidth / 1600) + ")"; c.style.width = "1600px"; c.style.height = "900px";
+    });
+  }
+  window.addEventListener("resize", function(){ if (!overview.hidden) sizeThumbs(); });
+  function toggleOverview(force){
+    var show = typeof force === "boolean" ? force : overview.hidden;
+    if (show) { buildThumbs(); overview.hidden = false; sizeThumbs(); update(); var c = thumbs.children[cur]; if (c) c.focus(); }
+    else overview.hidden = true;
+  }
+
+  // 自動再生・黒画面・全画面・説明
+  var autoTimer = null;
+  function toggleAuto(){
+    if (autoTimer) { clearInterval(autoTimer); autoTimer = null; toast("自動再生を止めました"); }
+    else { autoTimer = setInterval(function(){ if (cur >= N - 1) { clearInterval(autoTimer); autoTimer = null; document.getElementById("bAuto").setAttribute("aria-pressed", "false"); return; } next(); }, 10000); toast("自動再生中（10秒ごと）"); }
+    document.getElementById("bAuto").setAttribute("aria-pressed", String(!!autoTimer));
+  }
+  var black = document.getElementById("black");
+  function toggleBlack(){ black.hidden = !black.hidden; }
+  function toggleFull(){
+    try {
+      if (!document.fullscreenElement) { var p = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(function(){ toast("この画面では全画面にできません"); }); }
+      else document.exitFullscreen();
+    } catch (e) { toast("この画面では全画面にできません"); }
+  }
+  var help = document.getElementById("help");
+  function toggleHelp(){ help.hidden = !help.hidden; }
+  var toastEl = document.getElementById("toast"), toastT;
+  function toast(msg){ toastEl.textContent = msg; toastEl.classList.remove("hide"); clearTimeout(toastT); toastT = setTimeout(function(){ toastEl.classList.add("hide"); }, 2600); }
+  toastT = setTimeout(function(){ toastEl.classList.add("hide"); }, 4200);
+
+  document.getElementById("bAll").addEventListener("click", function(e){ e.stopPropagation(); toggleOverview(); });
+  document.getElementById("bNotes").addEventListener("click", function(e){ e.stopPropagation(); toggleNotes(); });
+  document.getElementById("bAuto").addEventListener("click", function(e){ e.stopPropagation(); toggleAuto(); });
+  document.getElementById("bFull").addEventListener("click", function(e){ e.stopPropagation(); toggleFull(); });
+  document.getElementById("bHelp").addEventListener("click", function(e){ e.stopPropagation(); toggleHelp(); });
+  [notesEl, help, overview].forEach(function(x){ x.addEventListener("click", function(e){ e.stopPropagation(); }); });
+  black.addEventListener("click", function(e){ e.stopPropagation(); toggleBlack(); });
+
+  document.addEventListener("keydown", function(e){
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var k = e.key;
+    if (k === "Escape") { overview.hidden = true; help.hidden = true; black.hidden = true; return; }
+    if (!overview.hidden && k !== "o" && k !== "O") return;
+    if (k === "ArrowRight" || k === "PageDown" || k === " " || k === "Enter") { e.preventDefault(); next(); }
+    else if (k === "ArrowLeft" || k === "PageUp" || k === "Backspace") { e.preventDefault(); prev(); }
+    else if (k === "Home") go(0, {instant: true});
+    else if (k === "End") go(N - 1, {instant: true});
+    else if (k === "f" || k === "F") toggleFull();
+    else if (k === "n" || k === "N") toggleNotes();
+    else if (k === "o" || k === "O") toggleOverview();
+    else if (k === "b" || k === "B" || k === ".") toggleBlack();
+    else if (k === "p" || k === "P") toggleAuto();
+    else if (k === "?" || k === "h" || k === "H") toggleHelp();
+  });
+  document.getElementById("viewport").addEventListener("click", function(e){
+    if (e.clientX < window.innerWidth * 0.28) prev(); else next();
+  });
+  var tx = null;
+  document.addEventListener("touchstart", function(e){ tx = e.touches[0].clientX; }, {passive: true});
+  document.addEventListener("touchend", function(e){ if (tx === null) return; var dx = e.changedTouches[0].clientX - tx; if (Math.abs(dx) > 50) { dx < 0 ? next() : prev(); } tx = null; }, {passive: true});
+
+  // マウスを動かしたときだけ操作ボタンを出す
+  var idleT;
+  function wake(){ document.body.classList.add("awake"); document.body.classList.remove("idle"); clearTimeout(idleT); idleT = setTimeout(function(){ document.body.classList.remove("awake"); document.body.classList.add("idle"); }, 2800); }
+  document.addEventListener("mousemove", wake); wake();
+
+  // #p3 のようなリンクで開いたページから始める
+  var m = /^#p(\d+)$/.exec(location.hash || "");
+  var startIdx = m ? Math.max(0, Math.min(N - 1, +m[1] - 1)) : 0;
+  if (startIdx !== 0) { slides[0].classList.remove("on"); slides[startIdx].classList.add("on"); cur = startIdx; }
+  if (STATIC === "base") { [line, gap, area].concat(marks).forEach(function(x){ x.style.opacity = "0"; }); }
+  update(); play(cur);
+  window.addEventListener("hashchange", function(){ var mm = /^#p(\d+)$/.exec(location.hash || ""); if (mm) go(+mm[1] - 1, {instant: true}); });
+})();
+</script>
+
+</html>

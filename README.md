@@ -20,3 +20,12 @@ The world declares three deck folders: `slides/`, `slides_b/`, `slides_c/` (same
 Each folder has a `count.txt` holding the number of slides (one integer). The world reads it at
 join and when the presenter presses 再読込; pages beyond the count are never requested.
 Swap a deck's content by replacing the PNGs and `count.txt`, then push.
+
+## hatago_vrinks/
+
+Web version of the 喫茶はたご presentation at Spice Of VRinks 2026 (2026-11-27, DAY 1).
+
+- `hatago_vrinks/3d/`: 3D version (three.js; a 3D scene per page, step-by-step reveals, 8 transition types).
+- `hatago_vrinks/web/`: simple version (layout close to the original slides, with 3D transitions between pages).
+- URL: `https://sechiro.github.io/vrc-posters/hatago_vrinks/`
+- Keys: → / Space / click to advance, ← to go back, F fullscreen, N speaker notes, O page list, B black screen, P autoplay, ? help.

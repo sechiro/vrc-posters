@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>喫茶はたご 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b0907; --cream:#f6efe0; --sub:#d9cdb6; --dim:#a99c86; --leaf:#a8d67c; --amber:#f2b45c;
+  --matcha:#557f35; --olive:#8e993f; --brick:#b35c4f;
+  --jp:"Zen Kaku Gothic New","Yu Gothic","YuGothic",sans-serif; --num:"Outfit","Zen Kaku Gothic New",sans-serif;
+  color-scheme:dark;
+}
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--cream);font-family:var(--jp);overflow:hidden}
+body{cursor:default;-webkit-font-smoothing:antialiased}
+body.idle{cursor:none}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0}
+#stage{position:fixed;left:50%;top:50%;width:1600px;height:900px;transform-origin:center center;z-index:2;pointer-events:none}
+/* 各ページの文字レイヤー */
+.ov{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s linear .45s}
+.ov.on{opacity:1;visibility:visible;transition:opacity .6s ease}
+.ov [data-b]{opacity:0;transform:translateY(26px);filter:blur(10px);transition:opacity .7s ease,transform .9s cubic-bezier(.2,.8,.2,1),filter .7s ease}
+.ov [data-b].in{opacity:1;transform:none;filter:none}
+.ov [data-b].gone{opacity:0;transform:translateY(-22px);filter:blur(8px);transition-delay:0s!important}
+.ov.instant *,.ov.instant{transition:none!important;animation-duration:0s!important;animation-delay:0s!important}
+.ov li.cur{border-color:rgba(242,180,92,.75)!important;background:rgba(40,28,16,.72)!important}
+.eyebrow{position:absolute;left:88px;top:62px;margin:0;font-size:26px;font-weight:700;letter-spacing:.14em;color:var(--leaf)}
+.ov h2{position:absolute;left:84px;top:100px;margin:0;font-size:56px;font-weight:900;line-height:1.2;letter-spacing:.02em;text-shadow:0 4px 30px rgba(0,0,0,.6)}
+.kin span{display:inline-block;white-space:pre}
+.ov.on .kin span{animation:kin .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--c) * 26ms + 150ms)}
+@keyframes kin{from{opacity:0;transform:translateY(.55em) rotateX(-70deg);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+.gl{background:rgba(16,12,9,.6);-webkit-backdrop-filter:blur(12px) saturate(1.1);backdrop-filter:blur(12px) saturate(1.1);border:1px solid rgba(255,236,200,.15);border-radius:20px;box-shadow:0 24px 70px rgba(0,0,0,.35)}
+ul,ol{margin:0;padding:0;list-style:none}
+.dot li{position:relative;padding-left:34px}
+.dot li::before{content:"";position:absolute;left:4px;top:.62em;width:14px;height:14px;border-radius:50%;background:var(--leaf);box-shadow:0 0 14px var(--leaf)}
+
+/* 1 表紙 */
+.o1 .logo{position:absolute;left:730px;top:96px;width:140px;height:140px;border-radius:50%}
+.o1 h1{position:absolute;left:0;right:0;top:292px;height:196px;margin:0;text-align:center;font-size:196px;line-height:196px;font-weight:900;letter-spacing:0;color:#fffaf0;text-shadow:0 0 40px rgba(255,214,150,.35)}
+.o1 .lead{position:absolute;left:0;right:0;top:518px;margin:0;text-align:center;font-size:42px;font-weight:500;letter-spacing:.04em;color:var(--cream);text-shadow:0 2px 20px rgba(0,0,0,.7)}
+.o1 .info{position:absolute;left:88px;bottom:96px;width:900px}
+.o1 .info p{margin:0}
+.o1 .ev{font-family:var(--num);font-size:38px;font-weight:800;color:var(--leaf)}
+.o1 .date{margin-top:8px!important;font-size:30px}
+.o1 .by{margin-top:16px!important;font-size:30px;color:var(--sub)}
+
+/* 2 喫茶はたごとは */
+.o2 .panel{position:absolute;left:860px;top:300px;width:660px;padding:34px 38px;display:grid;gap:26px}
+.o2 .panel li{font-size:31px;line-height:1.5}
+
+/* 3 コンセプト */
+.o3 .fc{position:absolute;left:0;right:0;top:640px;text-align:center}
+.o3 .fc .no{font-family:var(--num);font-size:30px;font-weight:800;color:var(--amber);letter-spacing:.2em}
+.o3 .fc h3{margin:6px 0 0;font-size:54px;font-weight:900;line-height:1.25;text-shadow:0 4px 30px rgba(0,0,0,.7)}
+.o3 .fc p{margin:6px 0 0;font-size:30px;color:var(--sub)}
+.o3 .cp{position:absolute;top:566px;width:460px;text-align:center}
+.o3 .cp .no{display:inline-block;padding:4px 16px;border-radius:999px;background:var(--amber);color:#2a1d10;font-family:var(--num);font-weight:800;font-size:24px}
+.o3 .cp h3{margin:12px 0 0;font-size:36px;font-weight:900;line-height:1.3}
+.o3 .cp p{margin:6px 0 0;font-size:26px;color:var(--sub)}
+
+/* 4 店内でできること */
+.o4 .tx{position:absolute;top:520px;width:470px;padding:22px 24px}
+.o4 .tx h3{margin:0;font-size:34px;font-weight:900;color:#fffaf0}
+.o4 .tx p{margin:10px 0 0;font-size:24px;line-height:1.6;color:var(--cream)}
+
+/* 5 来店のしかた */
+.o5 .steps{position:absolute;left:88px;top:224px;width:660px;display:grid;gap:18px}
+.o5 .steps li{display:grid;grid-template-columns:70px 1fr;gap:18px;align-items:center;padding:18px 22px;font-size:30px;line-height:1.4}
+.o5 .steps .n{width:66px;height:66px;border-radius:50%;display:grid;place-items:center;background:var(--amber);color:#2a1d10;font-family:var(--num);font-weight:800;font-size:36px;box-shadow:0 0 26px rgba(242,180,92,.6)}
+.o5 .hours{position:absolute;left:88px;top:500px;width:660px;padding:20px 28px}
+.o5 .hours .k{margin:0;font-size:24px;color:var(--leaf);font-weight:700}
+.o5 .hours .v{margin:4px 0 0;font-size:42px;font-weight:900;white-space:nowrap}
+.o5 .hours .v span{font-family:var(--num);font-weight:800;color:var(--amber)}
+.o5 .hours .s{margin:6px 0 0;font-size:24px;color:var(--sub)}
+.o5 .close{position:absolute;left:88px;top:690px;width:760px;margin:0;font-size:29px;font-weight:700;line-height:1.5;text-shadow:0 2px 16px rgba(0,0,0,.8)}
+.o5 .gp{position:absolute;left:1070px;top:224px;width:450px;padding:28px 32px}
+.o5 .gp .k{margin:0;font-size:24px;color:var(--leaf);font-weight:700}
+.o5 .gp .name{margin:6px 0 0;font-size:44px;font-weight:900}
+.o5 .gp hr{border:0;border-top:1px solid rgba(255,236,200,.22);margin:20px 0}
+.o5 .gp .id{margin:6px 0 0;font-family:var(--num);font-size:52px;font-weight:800;letter-spacing:.04em;color:var(--amber)}
+.o5 .small{position:absolute;left:1060px;top:560px;width:480px;margin:0;font-size:24px;line-height:1.6;text-shadow:0 2px 16px rgba(0,0,0,.8)}
+.o5 .small span{display:block;margin-top:8px;color:var(--sub)}
+
+/* 6 お店の仕組み */
+.o6 h2{font-size:46px}
+.o6 .subt{position:absolute;left:88px;top:176px;margin:0;font-size:29px;color:var(--leaf);font-weight:700}
+.o6 .nd{position:absolute;top:350px;width:360px;margin-left:-30px;text-align:center}
+.o6 .nd h3{margin:0;height:60px;line-height:60px;font-size:36px;font-weight:900;text-shadow:0 2px 18px rgba(0,0,0,.9)}
+.o6 .nd p{margin:80px 0 0;font-size:25px;line-height:1.45;color:var(--cream);text-shadow:0 2px 14px rgba(0,0,0,.9)}
+.o6 .al{position:absolute;top:262px;width:300px;text-align:center;font-size:23px;line-height:1.35;color:var(--amber);font-weight:700;text-shadow:0 2px 14px rgba(0,0,0,.9)}
+.o6 .bc{position:absolute;top:592px;padding:22px 28px}
+.o6 .bc h4{margin:0;font-size:30px;font-weight:900;color:var(--leaf)}
+.o6 .bc ul{margin-top:10px}
+.o6 .bc li{font-size:25px;line-height:1.55}
+.o6 .bc .note{margin:6px 0 0;font-size:22px;color:var(--sub)}
+.o6 .bc p{margin:10px 0 0;font-size:26px;line-height:1.5}
+.o6 .bc .cap{font-size:23px;color:var(--sub)}
+
+/* 7 実績 */
+.o7 .k{position:absolute;left:88px;top:196px;margin:0;font-size:28px;line-height:1.45;color:var(--sub);font-weight:700}
+.o7 .num{position:absolute;left:80px;top:262px;margin:0;font-family:var(--num);font-weight:800;font-size:150px;line-height:1;color:#fffaf0;text-shadow:0 0 50px rgba(168,214,124,.45)}
+.o7 .num small{font-family:var(--jp);font-size:54px;font-weight:900;margin:0 10px 0 4px;color:var(--leaf)}
+.o7 .since{position:absolute;left:88px;top:430px;margin:0;font-size:26px;line-height:1.5;color:var(--sub)}
+.o7 .yr{position:absolute;left:88px;font-family:var(--num);font-size:24px;font-weight:600;color:var(--dim)}
+.o7 .run{position:absolute;left:88px;top:730px;margin:0;font-size:27px;line-height:1.5;font-weight:700}
+.o7 .cards{position:absolute;left:900px;top:200px;width:620px;display:grid;gap:22px}
+.o7 .card{padding:24px 28px}
+.o7 .card h3{margin:0;font-size:33px;font-weight:900;line-height:1.35}
+.o7 .card p{margin:10px 0 0;font-size:25px;line-height:1.55;color:var(--sub)}
+
+/* 8・9 あゆみ */
+.tl{position:absolute;left:88px;right:80px;top:188px;display:grid;gap:8px}
+.tl li{display:grid;grid-template-columns:var(--dw,110px) 400px 1fr;gap:22px;align-items:center;padding:9px 20px;border-radius:14px;background:rgba(14,11,8,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(255,236,200,.1);border-left:4px solid rgba(255,236,200,.18)}
+.tl .d{font-family:var(--num);font-size:28px;font-weight:800;color:var(--amber);white-space:nowrap}
+.tl .t{font-size:29px;font-weight:900;line-height:1.3}
+.tl .x{font-size:24px;line-height:1.45;color:var(--cream)}
+.o9 .tl{--dw:180px;gap:16px}
+.o9 .tl li{padding:18px 20px}
+
+/* 10 グループ人数 */
+.o10 .subt{position:absolute;left:88px;top:176px;margin:0;font-size:28px;color:var(--leaf);font-weight:700}
+.o10 .ax{position:absolute;left:0;font-family:var(--num);font-size:23px;color:var(--dim);text-align:right;width:180px}
+.o10 .gl0{position:absolute;height:1px;background:rgba(255,236,200,.13)}
+.o10 .base{background:rgba(255,236,200,.45);height:2px}
+.o10 .vd{position:absolute;width:0;border-left:2px dashed rgba(255,236,200,.18)}
+.o10 .yl{position:absolute;font-family:var(--num);font-size:24px;font-weight:600;color:var(--dim)}
+.o10 .cap{position:absolute;left:200px;top:820px;margin:0;font-size:22px;color:var(--dim)}
+.o10 .cnt{position:absolute;right:96px;top:120px;text-align:right}
+.o10 .cnt .v{margin:0;font-family:var(--num);font-size:110px;font-weight:800;line-height:1;color:#fffaf0;text-shadow:0 0 40px rgba(168,214,124,.5)}
+.o10 .cnt .v small{font-family:var(--jp);font-size:44px;font-weight:900;color:var(--leaf);margin-left:6px}
+.o10 .cnt .dt{margin:8px 0 0;font-size:26px;color:var(--sub)}
+.o10 .ms{position:absolute;opacity:0;transform:translateY(12px);transition:opacity .5s,transform .6s cubic-bezier(.2,.8,.2,1);pointer-events:none;white-space:nowrap}
+.o10 .ms.show{opacity:1;transform:none}
+.o10 .ms b{display:block;font-size:24px;font-weight:900;color:#fffaf0;text-shadow:0 2px 12px rgba(0,0,0,.9)}
+.o10 .ms span{display:block;font-size:22px;color:var(--sub);text-shadow:0 2px 12px rgba(0,0,0,.9)}
+.o10 .fin{position:absolute;text-align:right;white-space:nowrap}
+.o10 .fin b{display:block;font-family:var(--num);font-size:46px;font-weight:800;color:var(--amber);text-shadow:0 0 24px rgba(242,180,92,.6)}
+.o10 .fin span{display:block;font-size:23px;color:var(--sub)}
+
+/* 11 クリエイター向け */
+.o11 .ct{position:absolute;top:262px;width:440px;padding:26px 30px}
+.o11 .ct h3{margin:0;font-size:36px;font-weight:900;color:#fffaf0}
+.o11 .tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.o11 .tags span{background:#fffaf0;border-radius:999px;padding:3px 14px;font-size:20px;font-weight:700}
+.o11 .ct p{margin:14px 0 0;font-size:24px;line-height:1.55;color:#fffaf0}
+.o11 .ask{position:absolute;left:0;right:0;top:760px;margin:0;text-align:center;font-size:28px;font-weight:700;text-shadow:0 2px 16px rgba(0,0,0,.85)}
+
+/* 12 にがおえ屋 */
+.o12 .when{position:absolute;left:88px;top:214px;width:690px;padding:22px 30px;background:linear-gradient(135deg,rgba(85,127,53,.85),rgba(60,96,36,.85));border-radius:20px;box-shadow:0 0 60px rgba(120,190,80,.35)}
+.o12 .when .k{margin:0;font-size:26px;font-weight:700;color:#e8f6d8}
+.o12 .when .v{margin:2px 0 0;font-family:var(--num);font-size:76px;font-weight:800;line-height:1.1;color:#fffaf0;white-space:nowrap}
+.o12 .when .v small{font-family:var(--jp);font-size:36px;font-weight:900}
+.o12 ul{position:absolute;left:88px;top:420px;width:790px;display:grid;gap:20px}
+.o12 li{font-size:28px;line-height:1.5;text-shadow:0 2px 14px rgba(0,0,0,.85)}
+
+/* 13 モミの木 */
+.o13 .cap{position:absolute;left:88px;top:630px;width:auto;margin:0;padding:6px 14px;border-radius:10px;background:rgba(10,12,16,.6);font-size:22px;color:var(--sub);text-shadow:0 2px 12px rgba(0,0,0,.9)}
+.o13 .box{position:absolute;left:840px;top:206px;width:680px;padding:24px 32px;background:linear-gradient(135deg,rgba(85,127,53,.88),rgba(56,92,34,.88));border-radius:20px;font-size:44px;font-weight:900;line-height:1.35;box-shadow:0 0 60px rgba(120,190,80,.3)}
+.o13 h4{position:absolute;left:846px;top:392px;margin:0;font-size:30px;font-weight:900;color:var(--leaf)}
+.o13 ul{position:absolute;left:846px;top:446px;width:680px;display:grid;gap:18px}
+.o13 li{font-size:28px;line-height:1.5;text-shadow:0 2px 14px rgba(0,0,0,.9)}
+.o13 ul,.o13 h4{background:none}
+.o13 .tbox{position:absolute;left:830px;top:376px;width:700px;height:250px;border-radius:20px}
+.o13 .banner{position:absolute;left:88px;right:80px;top:700px;padding:22px;text-align:center;border-radius:20px;background:linear-gradient(90deg,rgba(179,92,79,.92),rgba(200,110,80,.92));font-size:40px;font-weight:900;box-shadow:0 0 70px rgba(220,110,80,.45)}
+
+/* 共通の足もと・HUD */
+#foot{position:absolute;left:88px;right:80px;bottom:26px;display:flex;justify-content:space-between;font-size:18px;color:var(--dim);transition:opacity .4s}
+#foot b{color:var(--cream);margin-right:12px}
+#foot .pg{font-family:var(--num)}
+#hudL{position:fixed;left:22px;top:18px;z-index:5;font-family:var(--num);font-size:13px;letter-spacing:.12em;color:rgba(246,239,224,.55);pointer-events:none;transition:opacity .4s}
+#hud{position:fixed;right:16px;top:14px;z-index:6;display:flex;gap:8px;opacity:0;transition:opacity .3s}
+body:not(.idle) #hud:hover,body.ui #hud{opacity:1}
+#hud button{font:600 13px var(--jp);color:var(--cream);background:rgba(20,16,12,.7);border:1px solid rgba(255,236,200,.22);border-radius:999px;padding:6px 14px;cursor:pointer}
+#hud button[aria-pressed="true"]{background:var(--matcha);border-color:var(--leaf)}
+#bar{position:fixed;left:0;right:0;bottom:0;height:4px;z-index:5;display:flex;gap:3px;padding:0 3px;pointer-events:none}
+#bar i{flex:1;background:rgba(255,236,200,.12);position:relative;overflow:hidden}
+#bar i b{position:absolute;inset:0;width:0;background:var(--leaf);transition:width .5s}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:6;font-size:14px;color:var(--cream);background:rgba(20,16,12,.75);border:1px solid rgba(255,236,200,.18);padding:8px 18px;border-radius:999px;opacity:0;transition:opacity .5s;pointer-events:none}
+#toast.show{opacity:1}
+#notes{position:fixed;left:16px;right:16px;bottom:14px;z-index:7;max-height:38vh;overflow:auto;background:rgba(14,11,8,.92);border:1px solid rgba(255,236,200,.2);border-radius:14px;padding:16px 20px;font-size:16px;line-height:1.75;white-space:pre-wrap}
+#notes .meta{margin-top:8px;font-family:var(--num);font-size:13px;color:var(--dim)}
+#list,#help{position:fixed;inset:0;z-index:8;background:rgba(8,6,5,.88);display:grid;place-items:center}
+#list .in{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;width:min(1100px,92vw)}
+#list button{font:700 16px var(--jp);text-align:left;color:var(--cream);background:rgba(30,24,18,.9);border:1px solid rgba(255,236,200,.2);border-radius:12px;padding:16px;cursor:pointer}
+#list button span{display:block;font-family:var(--num);font-size:13px;color:var(--leaf);margin-bottom:4px}
+#list button.cur{border-color:var(--amber)}
+#help .in{display:grid;grid-template-columns:auto auto;gap:10px 28px;font-size:16px;background:rgba(20,16,12,.95);padding:28px 34px;border-radius:16px;border:1px solid rgba(255,236,200,.2)}
+#help b{font-family:var(--num);color:var(--amber)}
+#black{position:fixed;inset:0;z-index:9;background:#000}
+#load{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:var(--bg);transition:opacity .8s}
+#load p{font-size:18px;letter-spacing:.2em;color:var(--sub)}
+#load.done{opacity:0;pointer-events:none}
+body.nogl .ov{opacity:1;visibility:visible;position:relative;height:900px}
+body.nogl .ov [data-b]{opacity:1;transform:none;filter:none}
+body.nogl #stage{position:relative;left:auto;top:auto;transform:none!important;margin:0 auto}
+body.nogl{overflow:auto}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div id="stage">
+
+<section class="ov o1" data-title="表紙">
+  <img class="logo" data-b="1" src="img/logo.png" alt="キッサはたご ロゴ">
+  <h1 data-b="0" style="transition-delay:3.9s">喫茶はたご</h1>
+  <p class="lead" data-b="1">VRChat上で週4日営業するくつろぎの喫茶店</p>
+  <div class="info" data-b="2">
+    <p class="ev">Spice Of VRinks 2026</p>
+    <p class="date">2026年11月27日（金）〜29日（日）　VRChat</p>
+    <p class="by">発表：sechiro（株式会社デジタルリージョン）</p>
+  </div>
+</section>
+
+<section class="ov o2" data-title="喫茶はたごとは">
+  <p class="eyebrow">喫茶はたごとは</p>
+  <h2 class="kin">VRChatの片隅にある小さな喫茶店</h2>
+  <ul class="panel gl dot" data-b="1">
+    <li data-b="1">VRChat内のコミュニティカフェイベント（2024年2月～）</li>
+    <li data-b="2">月・水・木・金の19:00〜21:00にグループインスタンスで定期営業</li>
+    <li data-b="3">常連さんからVRChatを始めたばかりの方までふらっと立ち寄れる居場所</li>
+  </ul>
+</section>
+
+<section class="ov o3" data-title="3つのコンセプト">
+  <p class="eyebrow">喫茶はたごのコンセプト</p>
+  <h2 class="kin">開業当初から掲げている3つのコンセプト</h2>
+  <div class="fc" data-b="1" data-x="2"><div class="no">01</div><h3>一人でも来られる交流の場</h3><p>としての役割</p></div>
+  <div class="fc" data-b="2" data-x="3"><div class="no">02</div><h3>コミュニティハブ</h3><p>としての役割</p></div>
+  <div class="fc" data-b="3" data-x="4"><div class="no">03</div><h3>文化発信地</h3><p>としての役割</p></div>
+  <div class="cp" data-b="4" style="left:70px"><span class="no">01</span><h3>一人でも来られる<br>交流の場</h3><p>としての役割</p></div>
+  <div class="cp" data-b="4" style="left:570px;transition-delay:.12s"><span class="no">02</span><h3>コミュニティハブ</h3><p>としての役割</p></div>
+  <div class="cp" data-b="4" style="left:1070px;transition-delay:.24s"><span class="no">03</span><h3>文化発信地</h3><p>としての役割</p></div>
+</section>
+
+<section class="ov o4" data-title="店内でできること">
+  <p class="eyebrow">店内のようす</p>
+  <h2 class="kin">店内でできること</h2>
+  <div class="tx gl" data-b="1" style="left:65px;transition-delay:.55s"><h3>雑談・交流</h3><p>常連さんからVRChatを始めたばかりの方までふらっと立ち寄ってお話しができます。<br>作業での利用も大歓迎</p></div>
+  <div class="tx gl" data-b="2" style="left:565px;transition-delay:.55s"><h3>イベント・ワールド紹介</h3><p>VRChatで開催されるイベントのポスターを店内に掲示しています。グループページへのリンクが付いたものもあります。<br>初心者向けのガイドやおすすめワールドのポータルを置いています</p></div>
+  <div class="tx gl" data-b="3" style="left:1065px;transition-delay:.55s"><h3>VRアーティスト楽曲展示</h3><p>タワワレコードに入荷した新譜の一部を展示しています。カートのアイコンのオブジェクトからBOOTHの商品ページが<br>再生ボタンのオブジェクトからYouTubeのページが開きます。</p></div>
+</section>
+
+<section class="ov o5" data-title="来店のしかた">
+  <p class="eyebrow">喫茶はたごへ</p>
+  <h2 class="kin">来店のしかた</h2>
+  <ol class="steps">
+    <li class="gl" data-b="1"><span class="n">1</span><span>VRChatで喫茶「はたご」の<br>グループに参加する（参加は無料）</span></li>
+    <li class="gl" data-b="2"><span class="n">2</span><span>営業時間に喫茶「はたご」の<br>グループインスタンスへ</span></li>
+  </ol>
+  <div class="hours gl" data-b="3">
+    <p class="k">営業時間</p>
+    <p class="v">月・水・木・金　<span>19:00〜21:00</span></p>
+    <p class="s">定休日：火・土・日　※PC版のVRChatが必要です</p>
+  </div>
+  <p class="close" data-b="4">イベント前のひまつぶしに　作業の合間の休憩に<br>ぜひお越しください。</p>
+  <div class="gp gl" data-b="1" style="transition-delay:.25s">
+    <p class="k">VRChatのグループ</p>
+    <p class="name">喫茶「はたご」</p>
+    <hr>
+    <p class="k">グループID</p>
+    <p class="id">HATAGO.4647</p>
+  </div>
+  <p class="small" data-b="4" style="transition-delay:.2s">開店前にグループからお知らせが届きます<span>X（営業のお知らせ）：@vrhatago</span></p>
+</section>
+
+<section class="ov o6" data-title="お店の仕組み">
+  <p class="eyebrow">お店の仕組み</p>
+  <h2 class="kin">サブスクや投げ銭をスタッフへの報酬にあてて営業しています</h2>
+  <p class="subt" data-b="0" style="transition-delay:1s">VRChatクリエイターエコノミーに初めて対応した恒常開催のイベントです</p>
+  <div class="nd" data-b="1" style="left:130px"><h3>お客さま</h3><p>ご来店・サブスク・投げ銭</p></div>
+  <div class="al" data-b="2" style="left:390px">サブスク／投げ銭／<br>有償チケット</div>
+  <div class="nd" data-b="3" style="left:650px"><h3>喫茶はたご</h3><p>グループインスタンスで営業</p></div>
+  <div class="al" data-b="4" style="left:910px">報酬</div>
+  <div class="nd" data-b="4" style="left:1170px;transition-delay:.6s"><h3>スタッフ</h3><p>「アルバイト」として<br>報酬を受け取る</p></div>
+  <div class="bc gl" data-b="5" style="left:88px;width:860px"><h4>サブスク特典（一例）</h4><ul class="dot"><li>専用カップ・店内の給仕ギミック</li><li>鍵付きの専用個室・貸し切り利用（スタッフ派遣OK）</li><li>店内へのポスター掲示・作品の展示</li></ul><p class="note">※プランにより内容が異なります</p></div>
+  <div class="bc gl" data-b="5" style="left:980px;width:540px;transition-delay:.15s"><h4>有償チケットイベント</h4><p>アバターにがおえ屋さん<br>投げ銭ライブ　など</p><p class="cap">描かれた似顔絵は店内に展示しました</p></div>
+</section>
+
+<section class="ov o7" data-title="喫茶はたごの実績">
+  <p class="eyebrow">喫茶はたごの実績</p>
+  <h2 class="kin">VRChatクリエイターエコノミーを導入して2年9か月</h2>
+  <p class="k" data-b="0" style="transition-delay:.4s">クリエイターエコノミーで営業を続けて</p>
+  <p class="num" data-b="0" style="transition-delay:.5s"><span data-count="2">2</span><small>年</small><span data-count="9">9</span><small>か月</small></p>
+  <p class="since" data-b="0" style="transition-delay:.7s">2024年2月の開店から<br>2026年11月の今日まで</p>
+  <span class="yr" data-b="0" style="top:552px;transition-delay:.3s">2024</span>
+  <span class="yr" data-b="0" style="top:612px;transition-delay:.3s">2025</span>
+  <span class="yr" data-b="0" style="top:672px;transition-delay:.3s">2026</span>
+  <p class="run" data-b="0" style="transition-delay:3s">月・水・木・金　19:00〜21:00<br>週4日の定期営業を継続中</p>
+  <div class="cards">
+    <div class="card gl" data-b="1"><h3>スタッフに報酬を払うお店として開店</h3><p>サブスクで収益化し会社からスタッフに報酬を払う「現実のカフェと同じように働ける初めてのお店」として始めました</p></div>
+    <div class="card gl" data-b="2"><h3>VRChat社とのパートナー契約</h3><p>VRChat社とCommercial Partnership Agreementを結び<br>パートナーとして運営しています。</p></div>
+    <div class="card gl" data-b="3"><h3>VRChat内での初の常設型商用イベント店舗</h3></div>
+  </div>
+</section>
+
+<section class="ov o8" data-title="あゆみ 2024年">
+  <p class="eyebrow">これまでの喫茶はたご</p>
+  <h2 class="kin">お店とイベントのあゆみ　2024年</h2>
+  <ul class="tl">
+    <li data-b="1"><span class="d">2月</span><span class="t">開店</span><span class="x">クリエイターエコノミーで収益化しスタッフに報酬を払うお店として開店。プレオープン2/23・本オープン3/8</span></li>
+    <li data-b="2"><span class="d">2〜3月</span><span class="t">クリエイターエコノミーの解説記事を公開</span><span class="x">仕組みと実装の手順を会社のnoteで公開</span></li>
+    <li data-b="3"><span class="d">6月</span><span class="t">VR華道教室（サブスク限定）</span><span class="x">はたご初めてのサブスクライバー限定イベント。講師はVRC華道部部長のたけやさん</span></li>
+    <li data-b="4"><span class="d">8月</span><span class="t">SF作家・高島雄哉さん講演会</span><span class="x">「『メタバースブーム』をSF考証する！」をテーマに講演</span></li>
+    <li data-b="5"><span class="d">10月</span><span class="t">サブスクメニューを拡充</span><span class="x">貸し切り権とスタッフ派遣つきの「大得意様」を追加。10/20に初めての有償貸し切り営業</span></li>
+    <li data-b="6"><span class="d">11月</span><span class="t">週4日営業に</span><span class="x">木曜を加え月・水・木・金の19〜21時に</span></li>
+    <li data-b="7"><span class="d">11月</span><span class="t">エコサポを開始</span><span class="x">はたごのノウハウでクリエイターのクリエイターエコノミー導入を支援するサービス</span></li>
+  </ul>
+</section>
+
+<section class="ov o9" data-title="あゆみ 2025〜2026年">
+  <p class="eyebrow">これまでの喫茶はたご</p>
+  <h2 class="kin">お店とイベントのあゆみ　2025〜2026年</h2>
+  <ul class="tl">
+    <li data-b="1"><span class="d">2025年1月</span><span class="t">初の投げ銭ライブ</span><span class="x">狐ノ里たけのこさんのミニライブ。投げ銭は10,000 VRChat Creditsを超えた。投げ銭ギミックを店内に常設</span></li>
+    <li data-b="2"><span class="d">2025年2月</span><span class="t">アバターにがおえ屋さん</span><span class="x">単発購入の有償チケットで絵師さんが目の前で似顔絵を描く企画<br>今は毎月開催</span></li>
+    <li data-b="3"><span class="d">2026年4月</span><span class="t">店内広告プランを刷新</span><span class="x">協賛広告プランを新設。ポスター・商品・協賛の3段階の店内広告をサブスクで提供</span></li>
+    <li data-b="4"><span class="d">2026年6月</span><span class="t">RoomieTale様の家具</span><span class="x">RoomieTale様のご提供でTEAC・カリモク家具・オカムラの公式3Dモデルを設置。店内から販売ページを開ける</span></li>
+    <li data-b="5"><span class="d">2026年6月</span><span class="t">コンテンツ東京に出展</span><span class="x">VRChat公式特設エリア<br>「VRChat Entertainment &amp; IP Showcase」で紹介</span></li>
+  </ul>
+</section>
+
+<section class="ov o10" data-title="グループ人数の推移">
+  <p class="eyebrow">これまでの喫茶はたご</p>
+  <h2 class="kin">グループ人数の推移</h2>
+  <p class="subt" data-b="0" style="transition-delay:.6s">2024年2月のグループ作成から2026年11月27日に4,243人</p>
+  <div class="axes" data-b="0" style="transition-delay:.3s"></div>
+  <div class="cnt" data-b="1"><p class="v"><span class="cv">0</span><small>人</small></p><p class="dt">2024年2月</p></div>
+  <div class="mss"></div>
+  <div class="fin" data-b="2"><b>4,243人</b><span>2026年11月27日</span></div>
+  <p class="cap" data-b="0" style="transition-delay:.8s">2024年3〜6月は記録がないため点線で結んでいます</p>
+</section>
+
+<section class="ov o11" data-title="クリエイター・イベント主催の方へ">
+  <p class="eyebrow">クリエイター・イベント主催の方へ</p>
+  <h2 class="kin">店内にイベントのポスターや作品を置けます</h2>
+  <div class="ct" data-b="1" style="left:80px;transition-delay:1s"><h3>ポスター掲示</h3><div class="tags"><span style="color:var(--matcha)">サブスク特典</span><span style="color:var(--matcha)">ポスター交換</span></div><p>店内にポスターを掲示します。イベントのポスターにはグループページへのリンクも設定できます。<br>ポスター交換：あなたのイベントやワールドに喫茶はたごのポスターを置いてくださる方には無料で掲示します</p></div>
+  <div class="ct" data-b="2" style="left:580px;transition-delay:1s"><h3>作品の展示</h3><div class="tags"><span style="color:var(--olive)">サブスク特典</span></div><p>3Dオブジェクトを店内に置きBOOTHの商品ページへのリンクを付けられます。</p></div>
+  <div class="ct" data-b="3" style="left:1080px;transition-delay:1s"><h3>協賛広告スペース</h3><div class="tags"><span style="color:var(--brick)">サブスク特典</span></div><p>ワールドポータル<br>アバターペデスタル<br>カスタムギミック<br>アニメーション<br>にも対応した広告スペースを一緒に作ります。</p></div>
+  <p class="ask" data-b="4">詳しくは営業中の喫茶はたごまたはX（@vrhatago）でお尋ねください</p>
+</section>
+
+<section class="ov o12" data-title="アバターにがおえ屋">
+  <p class="eyebrow">今やっていること</p>
+  <h2 class="kin">毎月恒例の「アバターにがおえ屋」</h2>
+  <div class="when" data-b="1"><p class="k">今月の開催</p><p class="v">11/30<small>（月）</small>20:00〜</p></div>
+  <ul class="dot">
+    <li data-b="2">個性豊かな「にがおえ屋さん」が<br>あなたのアバターをイラスト化して<br>VRChatのPrint機能で直接お渡しします</li>
+    <li data-b="3">今回の「にがおえ屋さん」<br>SQ合金さん・注射器さん・ぬたさん・家篭ぜくすさん</li>
+    <li data-b="4">利用料金は1000〜3000VC<br>（にがおえ屋さんごとに価格が異なります）</li>
+  </ul>
+</section>
+
+<section class="ov o13" data-title="モミの木">
+  <p class="eyebrow">今やっていること</p>
+  <h2 class="kin">クリスマスに向けて縁側でモミの木を育てています</h2>
+  <p class="cap" data-b="1" data-x="4" style="transition-delay:.7s">喫茶はたごの縁側にあるモミの木と「みんなのお世話」の看板</p>
+  <div class="box" data-b="1" data-x="4" style="transition-delay:.3s">全員のお世話で<br>大きくなります</div>
+  <div class="tbox gl" data-b="2" data-x="4"></div>
+  <h4 data-b="2" data-x="4">お世話のしかた</h4>
+  <ul class="dot">
+    <li data-b="2" data-x="4" style="transition-delay:.15s">じょうろを持って土の上で「使う」と<br>水やりができます（1日1回）</li>
+    <li data-b="3" data-x="4">喫茶はたごの営業中の水やりは<br>継続してカウントされます</li>
+  </ul>
+  <div class="banner" data-b="4">クリスマスまでぜひ育てに来てください</div>
+</section>
+
+<div id="foot"><span><b>喫茶はたご</b><span class="by">Produced by Digitalregion</span></span><span class="pg"></span></div>
+</div>
+
+<div id="hudL"></div>
+<div id="hud" aria-label="操作">
+  <button id="bList" type="button">一覧</button>
+  <button id="bNotes" type="button" aria-pressed="false">ノート</button>
+  <button id="bAuto" type="button" aria-pressed="false">自動再生</button>
+  <button id="bFull" type="button">全画面</button>
+  <button id="bHelp" type="button">？</button>
+</div>
+<div id="bar"></div>
+<div id="toast"></div>
+<div id="notes" hidden><div id="noteText"></div><div class="meta" id="noteMeta"></div></div>
+<div id="list" hidden><div class="in" id="listIn"></div></div>
+<div id="help" hidden><div class="in">
+  <b>→ / Space / クリック</b><span>次へ（ページの中も段階的に進みます）</span>
+  <b>← / 画面の左側をクリック</b><span>前へ</span>
+  <b>F</b><span>全画面</span>
+  <b>N</b><span>発表者ノート</span>
+  <b>O</b><span>全ページの一覧</span>
+  <b>B</b><span>黒画面</span>
+  <b>P</b><span>自動再生</span>
+  <b>Esc</b><span>開いているものを閉じる</span>
+</div></div>
+<div id="black" hidden></div>
+<div id="load"><p>読み込み中</p></div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module" src="main.js"></script>
+</body>
+</html>
